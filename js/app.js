@@ -575,11 +575,14 @@ function reportCard(recs, summary, hero) {
   let action = '';
   let period = '';
 
-  if (summary) {
-    period = summary.periodLabel || '';
-    overall = summary.overallSummary;
-    patterns = summary.topPatterns || [];
-    action = summary.encouragement;
+  const usable = summary && (summary.overallSummary || summary.encouragement || (summary.topPatterns && summary.topPatterns.length))
+    ? summary : null;
+
+  if (usable) {
+    period = usable.periodLabel || '';
+    overall = usable.overallSummary;
+    patterns = usable.topPatterns || [];
+    action = usable.encouragement;
   } else {
     const avg = avgMood(recs);
     const tops = topPatterns(recs, 3);
@@ -609,7 +612,7 @@ function reportCard(recs, summary, hero) {
   return `
   <section class="card${hero ? ' report--hero' : ''}">
     <div class="report__head">
-      <span class="report__kind">${summary ? 'AI 분석' : '자동 요약'}</span>
+      <span class="report__kind">${usable ? 'AI 분석' : '자동 요약'}</span>
       ${period ? `<span class="report__period">${esc(period)}</span>` : '<span class="report__period">기록에서 계산</span>'}
     </div>
     ${paragraphs || '<p class="report__body">요약이 아직 없습니다.</p>'}
