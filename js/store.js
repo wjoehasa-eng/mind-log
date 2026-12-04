@@ -12,18 +12,34 @@ const SUM_KEY = 'mind_log_summaries_v1';
 export const CATEGORIES = ['교직·일', '가정·육아', '관계', '나·감정', '미래·재테크', '기타'];
 
 /* 상담자 구분 — source 값은 시트에도 그대로 저장된다.
-   pickle: 피클이 기록 / gemini: 제미나이 상담 붙여넣기 / app: 앱에서 직접 기록 */
+   heehi: 희희파워(CBT) / mobong: 모봉(해결중심) / kkum: 꿈동감동(수용전념)
+   gemini: 제미나이 상담 붙여넣기 / app: 앱에서 직접 기록
+   예전 값인 pickle(피클)은 heehi 로 읽는다. */
 export const COUNSELORS = [
-  { key: 'pickle', label: '피클' },
-  { key: 'gemini', label: '제미나이' },
-  { key: 'app', label: '직접기록' },
+  { key: 'heehi', label: '희희파워', style: 'CBT', color: '#3182F6',
+    desc: '생각의 허점을 짚고, 바로 해 볼 수 있는 행동 과제로 바꿉니다.' },
+  { key: 'mobong', label: '모봉', style: '해결중심', color: '#0CA678',
+    desc: '문제보다 이미 통하는 해결책과 다음 한 걸음에 집중합니다.' },
+  { key: 'kkum', label: '꿈동감동', style: '수용전념', color: '#F59F00',
+    desc: '불편한 감정을 밀어내지 않고, 가치에 맞는 행동을 골라 봅니다.' },
+  { key: 'gemini', label: '제미나이', style: '자유 상담', color: '#7950F2',
+    desc: '정해진 틀 없이 제미나이의 시선과 방식으로 정리한 이야기입니다.' },
+  { key: 'app', label: '직접기록', style: '내 기록', color: '#8B95A1',
+    desc: '내가 직접 남긴 기록입니다.' },
 ];
 
 export function counselorKey(v) {
   const s = String(v == null ? '' : v).trim().toLowerCase();
   if (/^(gemini|제미나이|geminai|bard|제미나이상담)$/.test(s)) return 'gemini';
-  if (/^(pickle|피클|pkl)$/.test(s)) return 'pickle';
+  if (/^(kkum|꿈동감동|꿈동|kkumdonggamdong)$/.test(s)) return 'kkum';
+  if (/^(mobong|모봉|모봉이|mb)$/.test(s)) return 'mobong';
+  if (/^(heehi|희희파워|희희|pickle|피클|pkl)$/.test(s)) return 'heehi';
   return 'app';
+}
+
+export function counselorInfo(v) {
+  const k = counselorKey(v);
+  return COUNSELORS.find((c) => c.key === k) || COUNSELORS[COUNSELORS.length - 1];
 }
 
 export function counselorLabel(v) {
@@ -212,6 +228,42 @@ export function mergeRecords(current, incoming) {
 
 /* ── 분석 요약 ─────────────────────────────── */
 
+/** 요약이 어느 상담가(또는 종합)의 것인지. 예전 요약은 종합으로 본다. */
+export function summaryCounselor(v) {
+  const s = String(v == null ? '' : v).trim();
+  if (!s || /^(종합|전체|all|total)$/i.test(s)) return '전체';
+  return counselorKey(s);
+}
+
+/** 합동 회의 메모 — 세 상담가 소견과 공동 실행 전략. */
+export function normalizeMeeting(v) {
+  let m = v;
+  if (typeof m === 'string') {
+    const t = m.trim();
+    if (!t) return null;
+    try { m = JSON.parse(t); } catch (e) { return null; }
+  }
+  if (!m || typeof m !== 'object') return null;
+  const headline = str(m.headline || m.summary || m.conclusion, 600);
+  const members = [];
+  for (const item of (Array.isArray(m.members) ? m.members : [])) {
+    if (!item || typeof item !== 'object') continue;
+    const point = str(item.point || item.note || item.text || item.summary, 600);
+    if (!point) continue;
+    members.push({ key: counselorKey(item.key || item.counselor || item.label), point });
+  }
+  const strategy = [];
+  const raw = m.strategy || m.strategies || m.actions || [];
+  const list = Array.isArray(raw) ? raw : String(raw || '').split(/\r?\n+/);
+  for (const x of list) {
+    const t = str(x, 240);
+    if (t) strategy.push(t);
+    if (strategy.length >= 6) break;
+  }
+  if (!headline && !members.length && !strategy.length) return null;
+  return { headline, members, strategy };
+}
+
 export function normalizeSummary(s) {
   if (!s || typeof s !== 'object') return null;
   const id = str(s.id, 60) || uid('s');
@@ -219,7 +271,9 @@ export function normalizeSummary(s) {
   const topPatterns = parsePatterns(s.topPatterns);
   const encouragement = str(s.encouragement, 1200);
   const periodLabel = str(s.periodLabel, 40);
-  if (!overallSummary && !encouragement && !topPatterns.length) return null;
+  const counselor = summaryCounselor(s.counselor || s.who);
+  const meeting = normalizeMeeting(s.meeting != null ? s.meeting : s.meetingJson);
+  if (!overallSummary && !encouragement && !topPatterns.length && !meeting) return null;
   return {
     id,
     updatedAt: str(s.updatedAt, 25) || nowIso(),
@@ -227,6 +281,8 @@ export function normalizeSummary(s) {
     overallSummary,
     topPatterns,
     encouragement,
+    counselor,
+    meeting,
   };
 }
 
@@ -272,6 +328,8 @@ export function mergeSummaries(current, incoming) {
       overallSummary: pick.overallSummary || other.overallSummary,
       encouragement: pick.encouragement || other.encouragement,
       topPatterns: (pick.topPatterns && pick.topPatterns.length) ? pick.topPatterns : (other.topPatterns || []),
+      counselor: pick.counselor || other.counselor,
+      meeting: pick.meeting || other.meeting,
     });
   }
   const out = Array.from(map.values());

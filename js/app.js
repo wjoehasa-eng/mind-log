@@ -37,7 +37,6 @@ const state = {
   query: '',
   category: '전체',
   counselor: '전체',
-  chartWho: '전체',
   sheetUrl: null,
   sync: { loading: false, error: '', at: '' },
   pulling: false,
@@ -78,6 +77,23 @@ function toast(msg, ms) {
 
 function activeRecords() {
   return state.records.filter((r) => !r.deleted);
+}
+
+/* 지금 고른 상담가의 기록만. '전체'는 종합. */
+function scopedRecords() {
+  const all = activeRecords();
+  return state.counselor === '전체' ? all : all.filter((r) => r.source === state.counselor);
+}
+
+/* 상담가 전환 세그먼트 — 희희파워·모봉·꿈동감동·제미나이 (+직접기록) + 종합 */
+function segHtml() {
+  const has = (k) => activeRecords().some((r) => r.source === k);
+  const items = store.COUNSELORS
+    .filter((c) => c.key !== 'app' || has('app'))
+    .map((c) => ({ key: c.key, label: c.label }));
+  items.push({ key: '전체', label: '종합' });
+  return `<div class="seg" role="tablist" aria-label="상담가 선택">${items.map((x) => `
+    <button class="seg__btn${state.counselor === x.key ? ' is-on' : ''}" type="button" role="tab" aria-selected="${state.counselor === x.key}" data-action="counselor" data-who="${esc(x.key)}">${esc(x.label)}</button>`).join('')}</div>`;
 }
 
 function byId(id) {
@@ -161,7 +177,7 @@ function updateSyncbar() {
 /* ── 홈 ──────────────────────────────────── */
 
 function viewHome() {
-  const recs = activeRecords();
+  const recs = scopedRecords();
   const list = filteredRecords();
   const avg = avgMood(recs);
   const emotion = (() => {
@@ -182,10 +198,7 @@ function viewHome() {
   const chips = cats.map((c) => (
     `<button class="chip${state.category === c ? ' is-on' : ''}" type="button" data-action="cat-filter" data-cat="${esc(c)}">${esc(c)}</button>`
   )).join('');
-  const whoChips = ['전체'].concat(store.COUNSELORS.map((c) => c.key)).map((k) => {
-    const label = k === '전체' ? '전체' : store.counselorLabel(k);
-    return `<button class="chip chip--who${state.counselor === k ? ' is-on' : ''}" type="button" data-action="who-filter" data-who="${esc(k)}">${esc(label)}</button>`;
-  }).join('');
+  const whoLabel = state.counselor === '전체' ? '' : store.counselorLabel(state.counselor);
 
   const body = list.length
     ? `<div class="timeline">${list.slice(0, 100).map(entryCard).join('')}</div>`
@@ -197,16 +210,18 @@ function viewHome() {
          </div>`
       : `<div class="card empty">
            <div class="empty__art"><svg viewBox="0 0 24 24" fill="none"><path d="M12 20.2c-.3 0-.6-.1-.9-.3C6.5 16.5 3.2 13.5 3.2 9.7c0-2.6 2-4.7 4.6-4.7 1.7 0 3.2.9 4.2 2.4 1-1.5 2.5-2.4 4.2-2.4 2.6 0 4.6 2.1 4.6 4.7 0 3.8-3.3 6.8-7.9 10.2-.3.2-.6.3-.9.3Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></div>
-           <h3>첫 기록을 남겨 보세요</h3>
-           <p>피클에게 고민을 이야기하면 자동으로 쌓이고,<br>여기서 직접 한 줄만 남겨도 됩니다.</p>
+           <h3>${whoLabel ? esc(whoLabel) + ' 기록이 아직 없어요' : '첫 기록을 남겨 보세요'}</h3>
+           <p>${whoLabel ? '이 상담가와의 기록이 쌓이면 여기에 모입니다.<br>상담가를 바꾸거나 직접 한 줄 남겨 보세요.' : '피클에게 고민을 이야기하면 자동으로 쌓이고,<br>여기서 직접 한 줄만 남겨도 됩니다.'}</p>
            <button class="btn btn--primary btn--sm" type="button" data-action="add">직접 기록</button>
          </div>`);
 
   const pin = avg ? `style="left:${Math.max(0, Math.min(100, ((avg - 1) / 4) * 100))}%"` : 'style="left:50%;opacity:.35"';
 
   return `
+  ${segHtml()}
+
   <section class="hero card">
-    <div class="hero__eyebrow">지금까지 쌓인 마음</div>
+    <div class="hero__eyebrow">${whoLabel ? esc(whoLabel) + ' 기록' : '지금까지 쌓인 마음'}</div>
     <div class="hero__stats">
       <div class="hero__stat"><b>${recs.length}<small>건</small></b><span>기록</span></div>
       <div class="hero__divider"></div>
@@ -228,7 +243,6 @@ function viewHome() {
   </div>
 
   <div class="chips">${chips}</div>
-  <div class="chips chips--who">${whoChips}</div>
 
   <button class="quickrow" type="button" data-action="gemini-open">
     <span class="quickrow__ico">🤖</span>
@@ -267,40 +281,145 @@ function entryCard(r) {
 
 /* ── 분석 ────────────────────────────────── */
 
+function catMoodRows(recs) {
+  return store.CATEGORIES.map((c) => {
+    const list = recs.filter((r) => r.category === c);
+    return { name: c, count: list.length, avg: list.length ? avgMood(list) : 0 };
+  });
+}
+
+function weekdayRows(recs) {
+  const days = ['월', '화', '수', '목', '금', '토', '일'];
+  const buckets = days.map(() => []);
+  for (const r of recs) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(r.date || ''));
+    if (!m) continue;
+    const dt = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+    buckets[(dt.getDay() + 6) % 7].push(Number(r.moodScore) || 3);
+  }
+  return days.map((d, i) => ({
+    day: d,
+    count: buckets[i].length,
+    avg: buckets[i].length ? buckets[i].reduce((a, b) => a + b, 0) / buckets[i].length : 0,
+  }));
+}
+
+/* 대처를 적은 기록 중 감정이 괜찮았던(3 이상) 기록을 최근 순으로. */
+function recoveryTips(recs, limit) {
+  const withCoping = recs.filter((r) => String(r.coping || '').trim());
+  const strong = withCoping.filter((r) => (Number(r.moodScore) || 3) >= 3);
+  return (strong.length ? strong : withCoping)
+    .slice()
+    .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : (String(a.createdAt || '') < String(b.createdAt || '') ? 1 : -1)))
+    .slice(0, limit || 5);
+}
+
+function excerpt(s, max) {
+  const t = String(s || '').replace(/\s+/g, ' ').trim();
+  return t.length > max ? t.slice(0, max - 1).trim() + '…' : t;
+}
+
+/* ── 상담가 리포트 · 합동 회의 ────────────── */
+
+function summaryFor(key) {
+  return state.summaries.find((s) => s.counselor === key) || null;
+}
+
+function meetingCard(summary) {
+  const m = (summary && summary.meeting) || null;
+  const base = [
+    { key: 'heehi', label: '희희파워', style: 'CBT' },
+    { key: 'mobong', label: '모봉', style: '해결중심' },
+    { key: 'kkum', label: '꿈동감동', style: '수용전념' },
+  ];
+  const members = base.map((b) => {
+    const hit = m && (m.members || []).find((x) => x.key === b.key);
+    return { key: b.key, label: b.label, style: b.style, point: hit ? hit.point : '' };
+  });
+  const headline = m && m.headline ? m.headline : '';
+  const strategy = (m && m.strategy) || [];
+  return `
+  <section class="card meeting">
+    <div class="meeting__head">
+      <span class="meeting__title">🤝 상담가 합동 회의 결과</span>
+      <span class="meeting__period">${summary && summary.periodLabel ? esc(summary.periodLabel) : '세 상담가의 시선'}</span>
+    </div>
+    <p class="meeting__lead${headline ? '' : ' is-muted'}">${headline ? esc(headline) : '아직 합동 회의 기록이 없습니다. 희희파워(CBT)·모봉(해결중심)·꿈동감동(수용전념) 세 상담가의 소견이 비공개 시트의 분석요약에 쌓이면, 여기에 회의 결론이 정리됩니다.'}</p>
+    <div class="meeting__grid">
+      ${members.map((x) => `
+      <div class="meeting__member mp--${x.key}">
+        <div class="meeting__who"><span class="who who--${x.key}">${esc(x.label)}</span><em>${esc(x.style)}</em></div>
+        <p class="${x.point ? '' : 'is-muted'}">${x.point ? esc(x.point) : '소견 대기 중'}</p>
+      </div>`).join('')}
+    </div>
+    ${strategy.length
+      ? `<div class="report__action"><b>공동 실행 전략</b>${strategy.map((s) => `<p>· ${esc(s)}</p>`).join('')}</div>`
+      : '<p class="field__hint" style="margin-top:12px">공동 실행 전략은 세 상담가의 회의가 끝나면 이 자리에 정리됩니다.</p>'}
+  </section>`;
+}
+
+function counselorCard(c) {
+  const list = activeRecords().filter((r) => r.source === c.key);
+  return `
+  <section class="card counsel">
+    <div class="counsel__top">
+      <span class="who who--${c.key}">${esc(c.label)}</span>
+      <em class="counsel__style">${esc(c.style)}</em>
+      <span class="counsel__count">${list.length}건 · 평균 ${list.length ? avgMood(list).toFixed(1) : '—'}</span>
+    </div>
+    <p class="counsel__desc">${esc(c.desc)}</p>
+  </section>`;
+}
+
 function viewAnalysis() {
   const all = activeRecords().slice().sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : (a.createdAt < b.createdAt ? -1 : 1)));
-  const latestSummary = state.summaries[0] || null;
+  const seg = segHtml();
+  const who = state.counselor;
+  const totalSummary = summaryFor('전체');
 
   if (!all.length) {
     return `
+    ${seg}
     <div class="card empty" style="margin-top:8px">
       <div class="empty__art"><svg viewBox="0 0 24 24" fill="none"><path d="M4.5 18.5V13m5-2.5V18.5m5-4.5v4.5m5-10v10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></div>
       <h3>분석할 기록이 아직 없어요</h3>
-      <p>기록이 쌓이면 감정 온도 추이와<br>반복되는 생각 습관이 보입니다.</p>
+      <p>기록이 쌓이면 감정 온도 추이와<br>요일 흐름, 효과 있었던 대처법이 보입니다.</p>
       <button class="btn btn--primary btn--sm" type="button" data-action="add">첫 기록 남기기</button>
     </div>`;
   }
 
-  const who = state.chartWho;
   const recs = who === '전체' ? all : all.filter((r) => r.source === who);
+  const info = who === '전체' ? null : store.COUNSELORS.find((c) => c.key === who);
+
+  if (!recs.length) {
+    return `
+    ${seg}
+    <div class="card empty" style="margin-top:8px">
+      <div class="empty__art"><svg viewBox="0 0 24 24" fill="none"><path d="M4.5 18.5V13m5-2.5V18.5m5-4.5v4.5m5-10v10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></div>
+      <h3>${esc(info ? info.label : '')} 기록이 아직 없어요</h3>
+      <p>이 상담가와의 기록이 쌓이면 감정 온도와 패턴이 보입니다.</p>
+      <button class="btn btn--primary btn--sm" type="button" data-action="counselor" data-who="전체">종합으로 보기</button>
+    </div>`;
+  }
+
   const avg = avgMood(recs);
   const patterns = topPatterns(recs, 6);
   const share = categoryShare(recs);
+  const filterSummary = who === '전체' ? totalSummary : summaryFor(who);
+
   const byWho = store.COUNSELORS.map((c) => {
     const list = all.filter((r) => r.source === c.key);
     return { key: c.key, label: c.label, count: list.length, avg: avgMood(list) };
-  });
-  const maxWho = Math.max(1, ...byWho.map((x) => x.count));
-  const whoRows = byWho.map((x) => `
-    <div class="whorow">
+  }).filter((x) => x.count > 0);
+  const rowsWho = byWho.length ? byWho : store.COUNSELORS.map((c) => ({ key: c.key, label: c.label, count: 0, avg: 0 }));
+  const maxWho = Math.max(1, ...rowsWho.map((x) => x.count));
+  const whoRows = rowsWho.map((x) => `
+    <div class="whorow whorow--${x.key}">
       <span class="who who--${x.key}">${esc(x.label)}</span>
       <span class="whorow__bar"><i style="width:${Math.round((x.count / maxWho) * 100)}%"></i></span>
       <span class="whorow__num">${x.count}건</span>
       <span class="whorow__avg">${x.count ? x.avg.toFixed(1) : '—'}</span>
     </div>`).join('');
-  const whoFilter = ['전체'].concat(store.COUNSELORS.map((c) => c.key)).map((k) => (
-    `<button class="chip${who === k ? ' is-on' : ''}" type="button" data-action="chart-who" data-who="${esc(k)}">${esc(k === '전체' ? '전체' : store.counselorLabel(k))}</button>`
-  )).join('');
 
   const maxPattern = patterns.length ? patterns[0].count : 1;
   const rankRows = patterns.map((p, i) => `
@@ -317,28 +436,93 @@ function viewAnalysis() {
       <span class="share__pct">${c.pct}%</span>
     </div>`).join('');
 
-  return `
-  <div class="section-title"><h2>상담자별 기록</h2><span>전체 ${all.length}건</span></div>
+  const catRows = catMoodRows(recs);
+  const catCounted = catRows.filter((x) => x.count);
+  const catLow = catCounted.slice().sort((a, b) => a.avg - b.avg)[0] || null;
+  const catHtml = catRows.map((x) => `
+    <div class="catmood__row${x.count ? '' : ' is-empty'}${catLow && x.name === catLow.name ? ' is-low' : ''}">
+      <span class="catmood__name">${esc(x.name)}</span>
+      <span class="catmood__bar"><i class="m${x.count ? Math.max(1, Math.round(x.avg)) : 3}" style="width:${x.count ? Math.max(6, Math.round((x.avg / 5) * 100)) : 0}%"></i></span>
+      <span class="catmood__num">${x.count ? x.avg.toFixed(1) : '—'}</span>
+      <span class="catmood__cnt">${x.count}건</span>
+    </div>`).join('');
+
+  const weekRows = weekdayRows(recs);
+  const weekCounted = weekRows.filter((x) => x.count);
+  const weekLow = weekCounted.slice().sort((a, b) => a.avg - b.avg)[0] || null;
+  const weekHtml = weekRows.map((x) => `
+    <div class="week__col${x.count ? '' : ' is-empty'}">
+      <span class="week__val">${x.count ? x.avg.toFixed(1) : ''}</span>
+      <span class="week__track"><i class="m${x.count ? Math.max(1, Math.round(x.avg)) : 3}" style="height:${x.count ? Math.max(8, Math.round((x.avg / 5) * 100)) : 0}%"></i></span>
+      <span class="week__day">${x.day}</span>
+      <span class="week__cnt">${x.count || ''}</span>
+    </div>`).join('');
+
+  const tips = recoveryTips(recs, 5);
+  const tipHtml = tips.map((r) => `
+    <button class="tip" type="button" data-action="open" data-id="${esc(r.id)}">
+      <div class="tip__top">
+        <span class="badge m${r.moodScore}"><i class="badge__dot"></i>${esc(r.moodLabel || moodName(r.moodScore))}</span>
+        <span class="tip__date">${dateLabel(r.date)}</span>
+      </div>
+      <div class="tip__title">${esc(r.title)}</div>
+      <div class="tip__body">${esc(excerpt(r.coping, 92))}</div>
+    </button>`).join('');
+
+  const statsHtml = `
+  <div class="section-title"><h2>감정 온도 추이</h2><span>${'최근 ' + Math.min(recs.length, 14) + '건 · 평균 ' + avg.toFixed(1)}</span></div>
+  <section class="card">${moodChart(recs)}</section>
+
+  <div class="section-title"><h2>영역별 감정 온도</h2><span>${catLow ? '가장 낮은 곳 · ' + esc(catLow.name) : '기록 없음'}</span></div>
   <section class="card">
-    <div class="wholist">${whoRows}</div>
-    <p class="field__hint" style="margin-top:12px">막대는 기록 건수, 오른쪽 숫자는 평균 감정 온도입니다.</p>
+    <div class="catmood">${catHtml}</div>
+    <p class="field__hint" style="margin-top:12px">막대는 1~5 평균 감정 온도, 오른쪽은 기록 건수입니다.</p>
   </section>
 
-  <div class="section-title"><h2>감정 온도 추이</h2><span>${recs.length ? '최근 ' + Math.min(recs.length, 14) + '건 · 평균 ' + avg.toFixed(1) : '기록 없음'}</span></div>
-  <div class="chips" style="margin-bottom:10px">${whoFilter}</div>
-  <section class="card">${recs.length ? moodChart(recs) : '<p class="privacy">이 상담자의 기록이 아직 없어요.</p>'}</section>
+  <div class="section-title"><h2>요일별 감정 흐름</h2><span>${weekLow ? weekLow.day + '요일이 가장 낮음' : '기록 없음'}</span></div>
+  <section class="card">
+    <div class="week">${weekHtml}</div>
+    <p class="field__hint" style="margin-top:10px">기둥 높이는 그 요일의 평균 감정 온도, 아래 숫자는 기록 건수입니다.</p>
+  </section>
+
+  <div class="section-title"><h2>효과 있었던 대처법</h2><span>${tips.length ? '최근 ' + tips.length + '개' : '아직 없음'}</span></div>
+  <section class="card">
+    ${tips.length ? `<div class="tips">${tipHtml}</div>`
+      : '<p class="privacy">대처를 적은 기록이 쌓이면, 실제로 도움이 된 방법을 여기 모아 보여 드립니다.</p>'}
+  </section>
 
   <div class="section-title"><h2>반복되는 생각 습관</h2><span>${patterns.length ? '자주 나온 순서' : '아직 없음'}</span></div>
   <section class="card">
     ${patterns.length ? `<div class="rank">${rankRows}</div>`
-      : `<p class="privacy">기록의 ‘반복되는 생각 습관’에 태그를 붙이면<br>여기에 순위로 쌓입니다.</p>`}
+      : '<p class="privacy">기록의 ‘반복되는 생각 습관’에 태그를 붙이면<br>여기에 순위로 쌓입니다.</p>'}
   </section>
 
   <div class="section-title"><h2>상담 주제 비중</h2><span>전체 ${recs.length}건</span></div>
-  <section class="card">${shareRows ? `<div class="share">${shareRows}</div>` : '<p class="privacy">아직 분류가 없어요.</p>'}</section>
+  <section class="card">${shareRows ? `<div class="share">${shareRows}</div>` : '<p class="privacy">아직 분류가 없어요.</p>'}</section>`;
 
-  <div class="section-title"><h2>AI 마음 리포트</h2><span>${latestSummary ? esc(latestSummary.periodLabel || '최근 요약') : '기록 기반 자동 요약'}</span></div>
-  ${reportCard(all, latestSummary)}`;
+  if (who === '전체') {
+    return `
+  ${seg}
+  ${meetingCard(totalSummary)}
+
+  <div class="section-title"><h2>상담가별 기록</h2><span>전체 ${all.length}건</span></div>
+  <section class="card">
+    <div class="wholist">${whoRows}</div>
+    <p class="field__hint" style="margin-top:12px">막대는 기록 건수, 오른쪽 숫자는 평균 감정 온도입니다. 기록이 없는 상담가는 숨겼습니다.</p>
+  </section>
+
+  <div class="section-title"><h2>AI 마음 리포트</h2><span>${totalSummary ? esc(totalSummary.periodLabel || '최근 요약') : '종합 자동 요약'}</span></div>
+  ${reportCard(all, totalSummary, true)}
+  ${statsHtml}`;
+  }
+
+  return `
+  ${seg}
+  ${counselorCard(info)}
+
+  <div class="section-title"><h2>AI 마음 리포트</h2><span>${filterSummary ? esc(filterSummary.periodLabel || '최근 요약') : esc(info.label) + ' 자동 요약'}</span></div>
+  ${reportCard(recs, filterSummary, true)}
+  ${statsHtml}`;
 }
 
 function moodChart(recs) {
@@ -385,7 +569,7 @@ function moodChart(recs) {
   </svg>`;
 }
 
-function reportCard(recs, summary) {
+function reportCard(recs, summary, hero) {
   let overall = '';
   let patterns = [];
   let action = '';
@@ -423,7 +607,7 @@ function reportCard(recs, summary) {
     .map((p) => `<p class="report__body">${esc(p)}</p>`).join('');
 
   return `
-  <section class="card">
+  <section class="card${hero ? ' report--hero' : ''}">
     <div class="report__head">
       <span class="report__kind">${summary ? 'AI 분석' : '자동 요약'}</span>
       ${period ? `<span class="report__period">${esc(period)}</span>` : '<span class="report__period">기록에서 계산</span>'}
@@ -705,8 +889,8 @@ function openGemini() {
         <button class="close-btn" type="button" data-action="close-sheet" aria-label="닫기"><svg viewBox="0 0 24 24" fill="none"><path d="m7 7 10 10M17 7 7 17" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
       </div>
       <div class="sheet__body">
-        <div class="notice">① 프롬프트를 복사해 제미나이에게 상담 내용과 함께 보내고,<br>② 받은 답을 그대로 붙여넣으면 항목이 자동으로 채워집니다.</div>
-        <button class="btn btn--soft" type="button" data-action="gemini-copy" style="margin-top:10px">고정 프롬프트 복사</button>
+        <div class="notice">① 프롬프트를 복사해 제미나이에게 오늘 나눈 상담 내용과 함께 보내고,<br>② 받은 답을 그대로 붙여넣으면 항목이 자동으로 채워집니다.</div>
+        <button class="btn btn--soft" type="button" data-action="gemini-copy" style="margin-top:10px">프롬프트 복사</button>
         <details class="code">
           <summary>프롬프트 보기
             <svg viewBox="0 0 24 24" fill="none"><path d="m6 9.5 6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -715,7 +899,8 @@ function openGemini() {
         </details>
         <label class="field" style="margin-top:14px">
           <span class="field__label">제미나이 답 붙여넣기</span>
-          <textarea class="textarea" id="geminiBox" style="min-height:170px" placeholder='{"title": "…", "moodScore": 3, …} 또는 "제목: …" 형식'></textarea>
+          <textarea class="textarea" id="geminiBox" style="min-height:170px" placeholder="제미나이가 정리해 준 답이나 상담 대화 전문을 그대로 붙여넣으세요"></textarea>
+          <span class="field__hint" style="margin-top:8px">제미나이가 답해 준 글이나 대화 전문을 그대로 붙여넣으셔도 되고, 피클 채팅에 그대로 넘겨주시면 피클이 시트에 정리해 드립니다.</span>
         </label>
       </div>
       <div class="sheet__foot">
@@ -988,13 +1173,8 @@ document.addEventListener('click', (e) => {
     render();
     return;
   }
-  if (action === 'who-filter') {
-    state.counselor = el.dataset.who;
-    render();
-    return;
-  }
-  if (action === 'chart-who') {
-    state.chartWho = el.dataset.who;
+  if (action === 'who-filter' || action === 'chart-who' || action === 'counselor') {
+    state.counselor = el.dataset.who || '전체';
     render();
     return;
   }

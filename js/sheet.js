@@ -203,6 +203,8 @@ export function summaryToWire(s) {
     overallSummary: String(s.overallSummary || ''),
     topPatterns: (s.topPatterns || []).join(','),
     encouragement: String(s.encouragement || ''),
+    counselor: String(s.counselor || '전체'),
+    meetingJson: s.meeting ? JSON.stringify(s.meeting) : '',
   };
 }
 

@@ -164,8 +164,10 @@ h1, h2, h3, h4, p { margin: 0; }
   display: inline-flex; align-items: center; height: 22px; padding: 0 8px;
   border-radius: 7px; font-size: 11.5px; font-weight: 800; flex: none;
 }
-.who--pickle { color: #1c6ede; background: #e8f3ff; }
-.who--gemini { color: #6d4bd8; background: #f0edff; }
+.who--heehi { color: #1c6ede; background: #e8f3ff; }
+.who--mobong { color: #087f5b; background: #e3faf3; }
+.who--kkum { color: #a86400; background: #fff4e0; }
+.who--gemini { color: #5f3dc4; background: #f0edff; }
 .who--app { color: #67707d; background: #f0f2f5; }
 
 .chips--who { margin-top: -2px; }
@@ -183,12 +185,14 @@ h1, h2, h3, h4, p { margin: 0; }
 .quickrow svg { width: 18px; height: 18px; color: var(--mute); flex: none; }
 
 .wholist { display: grid; gap: 11px; }
-.whorow { display: grid; grid-template-columns: 66px 1fr 40px 30px; align-items: center; gap: 8px; }
+.whorow { display: grid; grid-template-columns: 70px 1fr 40px 30px; align-items: center; gap: 8px; }
 .whorow__bar { height: 9px; border-radius: 99px; background: #eef1f4; overflow: hidden; }
 .whorow__bar i { display: block; height: 100%; border-radius: 99px; background: #a9b7c9; }
-.whorow:nth-child(1) .whorow__bar i { background: #3182f6; }
-.whorow:nth-child(2) .whorow__bar i { background: #6d4bd8; }
-.whorow:nth-child(3) .whorow__bar i { background: #a9b7c9; }
+.whorow--heehi .whorow__bar i { background: #3182F6; }
+.whorow--mobong .whorow__bar i { background: #0CA678; }
+.whorow--kkum .whorow__bar i { background: #F59F00; }
+.whorow--gemini .whorow__bar i { background: #7950F2; }
+.whorow--app .whorow__bar i { background: #a9b7c9; }
 .whorow__num { font-size: 12px; color: var(--sub); font-weight: 700; text-align: right; }
 .whorow__avg { font-size: 12px; color: var(--mute); text-align: right; }
 
@@ -285,6 +289,94 @@ h1, h2, h3, h4, p { margin: 0; }
 .share__bar { height: 9px; border-radius: 99px; background: #eef1f4; overflow: hidden; }
 .share__bar i { display: block; height: 100%; border-radius: 99px; background: #a9b7c9; }
 .share__pct { font-size: 12px; color: var(--sub); text-align: right; font-weight: 700; }
+
+/* ── 영역별 감정 온도 ─────────────────────── */
+.catmood { display: grid; gap: 11px; }
+.catmood__row { display: grid; grid-template-columns: 74px 1fr 32px 30px; align-items: center; gap: 9px; }
+.catmood__name { font-size: 12.5px; color: var(--sub); font-weight: 700; white-space: nowrap; }
+.catmood__bar { height: 9px; border-radius: 99px; background: #eef1f4; overflow: hidden; }
+.catmood__bar i { display: block; height: 100%; border-radius: 99px; background: #a9b7c9; transition: width .3s; }
+.catmood__num { font-size: 12.5px; font-weight: 800; text-align: right; color: #2b333c; }
+.catmood__cnt { font-size: 11.5px; color: var(--mute); text-align: right; }
+.catmood__row.is-empty .catmood__name,
+.catmood__row.is-empty .catmood__num { color: var(--mute); font-weight: 600; }
+.catmood__row.is-low .catmood__name,
+.catmood__row.is-low .catmood__num { color: #d64570; }
+.catmood__row.is-low .catmood__bar i { background: #e88aa6; }
+
+.catmood__bar i.m1, .week__track i.m1 { background: #d64570; }
+.catmood__bar i.m2, .week__track i.m2 { background: #c07516; }
+.catmood__bar i.m3, .week__track i.m3 { background: #98a2b3; }
+.catmood__bar i.m4, .week__track i.m4 { background: #3fbf8f; }
+.catmood__bar i.m5, .week__track i.m5 { background: #3182f6; }
+
+/* ── 요일별 감정 흐름 ─────────────────────── */
+.week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 7px; align-items: end; }
+.week__col { display: flex; flex-direction: column; align-items: center; gap: 5px; min-width: 0; }
+.week__val { height: 14px; font-size: 10.5px; font-weight: 800; color: #2b333c; }
+.week__track { width: 100%; max-width: 26px; height: 92px; border-radius: 8px; background: #f2f4f6; position: relative; overflow: hidden; }
+.week__track i { position: absolute; left: 0; right: 0; bottom: 0; border-radius: 8px; background: #a9b7c9; transition: height .3s; }
+.week__day { font-size: 11.5px; color: var(--sub); font-weight: 700; }
+.week__cnt { height: 13px; font-size: 10px; color: var(--mute); }
+.week__col.is-empty .week__day { color: var(--mute); font-weight: 600; }
+
+/* ── 효과 있었던 대처법 ───────────────────── */
+.tips { display: grid; gap: 10px; }
+.tip {
+  display: block; width: 100%; text-align: left; padding: 12px 13px;
+  border-radius: 14px; background: #f8fafb; transition: background .15s;
+}
+.tip:active { background: #eef2f6; }
+.tip__top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.tip__date { font-size: 11.5px; color: var(--mute); white-space: nowrap; }
+.tip__title { margin-top: 6px; font-size: 13.5px; font-weight: 700; color: var(--text); }
+.tip__body { margin-top: 4px; font-size: 13px; line-height: 1.55; color: var(--sub); }
+
+.report--hero { border: 1px solid #e3efff; box-shadow: 0 1px 2px rgba(49, 130, 246, .05), 0 10px 26px rgba(49, 130, 246, .09); }
+
+/* ── 상담가 전환 세그먼트 ─────────────── */
+.seg {
+  display: flex; gap: 4px; padding: 4px; overflow-x: auto;
+  background: #e9edf1; border-radius: 14px; scrollbar-width: none;
+}
+.seg::-webkit-scrollbar { display: none; }
+.seg__btn {
+  flex: none; padding: 7px 7px; border-radius: 11px;
+  font-size: 12px; font-weight: 700; color: var(--sub); white-space: nowrap;
+  transition: background .15s, color .15s;
+}
+.seg__btn.is-on {
+  background: #fff; color: var(--text);
+  box-shadow: 0 1px 2px rgba(17, 24, 39, .08), 0 3px 10px rgba(17, 24, 39, .06);
+}
+
+/* ── 상담가 소개 · 합동 회의 ─────────────── */
+.counsel__top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.counsel__style {
+  font-style: normal; font-size: 11.5px; font-weight: 800; color: var(--sub);
+  background: #f2f4f6; padding: 3px 8px; border-radius: 7px;
+}
+.counsel__count { margin-left: auto; font-size: 12px; color: var(--mute); font-weight: 600; }
+.counsel__desc { margin-top: 9px; font-size: 13px; line-height: 1.58; color: var(--sub); }
+
+.meeting { border: 1px solid #e8eef5; background: linear-gradient(180deg, #fbfdff 0%, #fff 62%); }
+.meeting__head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.meeting__title { font-size: 16.5px; font-weight: 800; letter-spacing: -.3px; }
+.meeting__period { font-size: 12px; color: var(--mute); white-space: nowrap; }
+.meeting__lead { margin-top: 10px; font-size: 14px; line-height: 1.62; color: #2b333c; }
+.meeting__lead.is-muted { font-size: 13.5px; color: var(--mute); }
+.meeting__grid { display: grid; gap: 9px; margin-top: 12px; }
+.meeting__member {
+  padding: 11px 12px; border-radius: 13px; background: #f8fafb;
+  border-left: 3px solid #d8dee6;
+}
+.mp--heehi { border-left-color: #3182F6; }
+.mp--mobong { border-left-color: #0CA678; }
+.mp--kkum { border-left-color: #F59F00; }
+.meeting__who { display: flex; align-items: center; gap: 7px; }
+.meeting__who em { font-style: normal; font-size: 11px; color: var(--mute); font-weight: 700; }
+.meeting__member p { margin-top: 6px; font-size: 13px; line-height: 1.55; color: var(--sub); }
+.meeting__member p.is-muted { color: var(--mute); }
 
 .report__head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .report__kind {

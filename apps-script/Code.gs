@@ -37,9 +37,9 @@ var REC_HEADERS = [
   'title', 'situation', 'autoThought', 'coping', 'summary', 'userWords',
   'aiInsight', 'patterns', 'source', 'deleted'
 ];
-var SUM_HEADERS = ['id', 'updatedAt', 'periodLabel', 'overallSummary', 'topPatterns', 'encouragement'];
+var SUM_HEADERS = ['id', 'updatedAt', 'periodLabel', 'overallSummary', 'topPatterns', 'encouragement', 'counselor', 'meetingJson'];
 var APP = 'mind-log';
-var VERSION = 2;
+var VERSION = 3;
 
 /* ── 진입점 ───────────────────────────────────────────── */
 
@@ -267,7 +267,7 @@ function saveSummary_(s) {
         if (String(ids[i][0]) === String(s.id)) { at = i + 2; break; }
       }
     }
-    var values = [s.id, s.updatedAt || nowStr_(), s.periodLabel, s.overallSummary, s.topPatterns, s.encouragement];
+    var values = [s.id, s.updatedAt || nowStr_(), s.periodLabel, s.overallSummary, s.topPatterns, s.encouragement, s.counselor, s.meetingJson];
     if (at) sh.getRange(at, 1, 1, SUM_HEADERS.length).setValues([values]);
     else sh.getRange(sh.getLastRow() + 1, 1, 1, SUM_HEADERS.length).setValues([values]);
     return { ok: true, saved: s.id, count: Math.max(0, sh.getLastRow() - 1), savedAt: nowStr_() };
@@ -343,7 +343,9 @@ function readSummaries_() {
       periodLabel: cellText_(row[2]),
       overallSummary: cellText_(row[3]),
       topPatterns: cellText_(row[4]),
-      encouragement: cellText_(row[5])
+      encouragement: cellText_(row[5]),
+      counselor: cellText_(row[6]),
+      meetingJson: cellText_(row[7])
     });
   }
   return out;
@@ -415,15 +417,40 @@ function summaryFrom_(v) {
     periodLabel: String(s.periodLabel == null ? '' : s.periodLabel).slice(0, 40),
     overallSummary: String(s.overallSummary == null ? '' : s.overallSummary).slice(0, 4000),
     topPatterns: tagString_(s.topPatterns),
-    encouragement: String(s.encouragement == null ? '' : s.encouragement).slice(0, 1200)
+    encouragement: String(s.encouragement == null ? '' : s.encouragement).slice(0, 1200),
+    counselor: summaryCounselor_(s.counselor),
+    meetingJson: meetingJson_(s.meeting != null ? s.meeting : s.meetingJson)
   };
 }
 
-/** 상담자 구분 — pickle(피클) / gemini(제미나이) / app(직접기록) */
+/** 요약이 어느 상담가(또는 종합)의 것인지. 예전 6열 요약은 종합으로 본다. */
+function summaryCounselor_(v) {
+  var s = String(v == null ? '' : v).trim();
+  if (!s || /^(종합|전체|all|total)$/i.test(s)) return '전체';
+  return sourceKey_(s);
+}
+
+/** 합동 회의 메모는 JSON 문자열로 저장한다. 잘못된 값은 비운다. */
+function meetingJson_(v) {
+  if (!v) return '';
+  var m = v;
+  if (typeof m === 'string') {
+    var t = m.trim();
+    if (!t) return '';
+    try { m = JSON.parse(t); } catch (e) { return ''; }
+  }
+  if (!m || typeof m !== 'object') return '';
+  try { return JSON.stringify(m).slice(0, 4000); } catch (e) { return ''; }
+}
+
+/** 상담자 구분 — heehi(희희파워·CBT, 예전 pickle) / mobong(모봉·해결중심)
+ *  / kkum(꿈동감동·수용전념) / gemini(제미나이) / app(직접기록) */
 function sourceKey_(v) {
   var s = String(v == null ? '' : v).trim().toLowerCase();
   if (/^(gemini|제미나이|geminai|bard)$/.test(s)) return 'gemini';
-  if (/^(pickle|피클|pkl)$/.test(s)) return 'pickle';
+  if (/^(kkum|꿈동감동|꿈동|kkumdonggamdong)$/.test(s)) return 'kkum';
+  if (/^(mobong|모봉|모봉이|mb)$/.test(s)) return 'mobong';
+  if (/^(heehi|희희파워|희희|pickle|피클|pkl)$/.test(s)) return 'heehi';
   return 'app';
 }
 
