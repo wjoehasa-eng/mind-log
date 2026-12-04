@@ -1,0 +1,4 @@
+_shots/
+tools/
+*.local
+.DS_Store
