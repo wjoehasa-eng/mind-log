@@ -211,7 +211,7 @@ function viewHome() {
       : `<div class="card empty">
            <div class="empty__art"><svg viewBox="0 0 24 24" fill="none"><path d="M12 20.2c-.3 0-.6-.1-.9-.3C6.5 16.5 3.2 13.5 3.2 9.7c0-2.6 2-4.7 4.6-4.7 1.7 0 3.2.9 4.2 2.4 1-1.5 2.5-2.4 4.2-2.4 2.6 0 4.6 2.1 4.6 4.7 0 3.8-3.3 6.8-7.9 10.2-.3.2-.6.3-.9.3Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></div>
            <h3>${whoLabel ? esc(whoLabel) + ' 기록이 아직 없어요' : '첫 기록을 남겨 보세요'}</h3>
-           <p>${whoLabel ? '이 상담가와의 기록이 쌓이면 여기에 모입니다.<br>상담가를 바꾸거나 직접 한 줄 남겨 보세요.' : '피클에게 고민을 이야기하면 자동으로 쌓이고,<br>여기서 직접 한 줄만 남겨도 됩니다.'}</p>
+           <p>${whoLabel ? '이 상담가와의 기록이 쌓이면 여기에 모입니다.<br>상담가를 바꾸거나 직접 한 줄 남겨 보세요.' : '희희파워에게 고민을 이야기하면 자동으로 쌓이고,<br>여기서 직접 한 줄만 남겨도 됩니다.'}</p>
            <button class="btn btn--primary btn--sm" type="button" data-action="add">직접 기록</button>
          </div>`);
 
@@ -731,7 +731,7 @@ function openDetail(id) {
 
   const ai = r.aiInsight
     ? `<div class="dsec dsec--ai"><div class="dsec__label"><i></i>AI 분석 · 생각의 허점과 해결책</div><div class="dsec__body">${esc(r.aiInsight)}</div></div>`
-    : `<div class="dsec dsec--muted"><div class="dsec__label"><i></i>AI 분석</div><div class="dsec__body">아직 분석이 없어요. 피클에게 이 기록을 이야기하면 생각의 허점과 해결책이 채워집니다.</div></div>`;
+    : `<div class="dsec dsec--muted"><div class="dsec__label"><i></i>AI 분석</div><div class="dsec__body">아직 분석이 없어요. 희희파워에게 이 기록을 이야기하면 생각의 허점과 해결책이 채워집니다.</div></div>`;
 
   const html = `
   <div class="overlay">
@@ -855,12 +855,12 @@ function openForm(id, opts) {
 
         <label class="field">
           <span class="field__label">AI 분석 · 생각의 허점과 해결책</span>
-          <textarea class="textarea" id="f-aiinsight" placeholder="비워 두면 피클이 나중에 채웁니다.">${esc(r.aiInsight)}</textarea>
+          <textarea class="textarea" id="f-aiinsight" placeholder="비워 두면 희희파워가 나중에 채웁니다.">${esc(r.aiInsight)}</textarea>
         </label>
 
         <label class="field">
           <span class="field__label">그때 한 말 · 메모</span>
-          <textarea class="textarea" id="f-userwords" placeholder="피클에게 했던 이야기나 남기고 싶은 말.">${esc(r.userWords)}</textarea>
+          <textarea class="textarea" id="f-userwords" placeholder="희희파워에게 했던 이야기나 남기고 싶은 말.">${esc(r.userWords)}</textarea>
         </label>
       </div>
       <div class="sheet__foot">
@@ -900,7 +900,7 @@ function openGemini() {
         <label class="field" style="margin-top:14px">
           <span class="field__label">제미나이 답 붙여넣기</span>
           <textarea class="textarea" id="geminiBox" style="min-height:170px" placeholder="제미나이가 정리해 준 답이나 상담 대화 전문을 그대로 붙여넣으세요"></textarea>
-          <span class="field__hint" style="margin-top:8px">제미나이가 답해 준 글이나 대화 전문을 그대로 붙여넣으셔도 되고, 피클 채팅에 그대로 넘겨주시면 피클이 시트에 정리해 드립니다.</span>
+          <span class="field__hint" style="margin-top:8px">제미나이가 답해 준 글이나 대화 전문을 그대로 붙여넣으셔도 되고, 희희파워 채팅에 그대로 넘겨주시면 희희파워가 시트에 정리해 드립니다.</span>
         </label>
       </div>
       <div class="sheet__foot">
