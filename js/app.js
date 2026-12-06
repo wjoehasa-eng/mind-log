@@ -38,7 +38,8 @@ const state = {
   category: '전체',
   counselor: '전체',
   sheetUrl: null,
-  sync: { loading: false, error: '', at: '' },
+  sync: { loading: false, error: '', at: '', save: '' },
+  lastUnconfirmed: null,   /* 시트에서 확인하지 못한 마지막 저장 — 「재시도」로 다시 올립니다 */
   pulling: false,
   lastPullAt: 0,
   editingId: null,
@@ -165,13 +166,63 @@ function render() {
 function updateSyncbar() {
   if (!state.sheetUrl) { SYNCBAR.hidden = true; return; }
   SYNCBAR.hidden = false;
-  SYNCBAR.classList.toggle('is-error', !!state.sync.error);
-  SYNCBAR.classList.toggle('is-loading', !!state.sync.loading);
+  SYNCBAR.classList.toggle('is-error', !!state.sync.error || state.sync.save === 'local');
+  SYNCBAR.classList.toggle('is-loading', !!state.sync.loading || state.sync.save === 'sending');
   let text;
   if (state.sync.loading) text = '비공개 시트에서 불러오는 중…';
+  else if (state.sync.save === 'sending') text = '시트에 저장하는 중…';
   else if (state.sync.error) text = '시트 연결 확인 필요 · ' + state.sync.error;
+  else if (state.sync.save === 'confirmed') text = '시트 저장 확인됨 · ' + (state.sync.at || '방금');
+  else if (state.sync.save === 'local') text = '기기에만 저장됨 · 시트 저장 확인 안 됨(재시도)';
   else text = '비공개 시트 연결됨 · 마지막 동기화 ' + (state.sync.at || '방금');
-  SYNCBAR.innerHTML = `<span class="syncbar__dot"></span><span>${esc(text)}</span>`;
+  SYNCBAR.innerHTML = `<span class="syncbar__dot"></span><span>${esc(text)}</span>` +
+    (state.sync.save === 'local'
+      ? '<button type="button" id="syncRetry" style="margin-left:auto;flex:none;border:1px solid currentColor;background:none;border-radius:999px;padding:2px 10px;font:inherit;font-size:11px;font-weight:800;color:inherit;cursor:pointer">재시도</button>'
+      : '');
+  const rb = $('#syncRetry');
+  if (rb) rb.onclick = retrySheetSave;
+}
+
+/** 시트에 보낸 기록이 실제로 반영됐는지 확인합니다.
+ *  no-cors POST는 성공·실패를 알려 주지 않으므로 action=load로 같은 id의 updatedAt을 대조합니다. */
+async function verifyRowSaved(rec) {
+  if (!state.sheetUrl || !rec) return false;
+  for (let i = 0; i < 2; i++) {
+    try {
+      const res = await sheet.pullSheet(state.sheetUrl);
+      const hit = (res.records || []).find((r) => r.id === rec.id);
+      if (hit && !hit.deleted && String(hit.updatedAt || '') >= String(rec.updatedAt || '')) return true;
+    } catch (e) { /* 아직 반영 전이거나 일시 오류 — 잠시 뒤 한 번 더 */ }
+    await new Promise((r) => setTimeout(r, i ? 1500 : 600));
+  }
+  return false;
+}
+
+function retrySheetSave() {
+  const rec = state.lastUnconfirmed;
+  if (!rec || !state.sheetUrl) return;
+  state.sync.save = 'sending';
+  updateSyncbar();
+  sheet.pushRows(state.sheetUrl, [rec], 'upsert')
+    .then(async () => {
+      const ok = await verifyRowSaved(rec);
+      if (ok) {
+        state.lastUnconfirmed = null;
+        sheet.markSynced();
+        state.sync.at = sheet.getLastSync();
+        state.sync.save = 'confirmed';
+        toast('비공개 시트에 저장을 확인했어요');
+      } else {
+        state.sync.save = 'local';
+        toast('아직 시트에서 확인되지 않았어요 · 잠시 뒤 다시 시도해 주세요', 3200);
+      }
+      updateSyncbar();
+    })
+    .catch(() => {
+      state.sync.save = 'local';
+      toast('시트로 보내지 못했어요 · 기기에만 저장됨', 3200);
+      updateSyncbar();
+    });
 }
 
 /* ── 홈 ──────────────────────────────────── */
@@ -1078,9 +1129,30 @@ function saveRecord() {
   render();
 
   if (state.sheetUrl && saved) {
+    state.sync.save = 'sending';
+    updateSyncbar();
     sheet.pushRows(state.sheetUrl, [saved], 'upsert')
-      .then(() => { sheet.markSynced(); state.sync.at = sheet.getLastSync(); updateSyncbar(); })
-      .catch(() => { state.sync.error = '시트에 올리지 못했어요'; updateSyncbar(); });
+      .then(async () => {
+        const ok = await verifyRowSaved(saved);
+        if (ok) {
+          state.lastUnconfirmed = null;
+          sheet.markSynced();
+          state.sync.at = sheet.getLastSync();
+          state.sync.save = 'confirmed';
+          toast('비공개 시트에 저장을 확인했어요');
+        } else {
+          state.lastUnconfirmed = saved;
+          state.sync.save = 'local';
+          toast('기기에만 저장됐어요 · 시트 저장을 확인하지 못했어요', 3200);
+        }
+        updateSyncbar();
+      })
+      .catch(() => {
+        state.lastUnconfirmed = saved;
+        state.sync.save = 'local';
+        toast('기기에만 저장됐어요 · 시트로 보내지 못했어요', 3200);
+        updateSyncbar();
+      });
   }
 }
 
@@ -1224,7 +1296,8 @@ document.addEventListener('click', (e) => {
     confirmDialog('시트 연결을 해제할까요?', '이 기기에 저장된 기록은 그대로 남습니다. 시트의 기록도 지워지지 않습니다.', '해제', () => {
       sheet.clearSheetUrl();
       state.sheetUrl = null;
-      state.sync = { loading: false, error: '', at: '' };
+      state.sync = { loading: false, error: '', at: '', save: '' };
+      state.lastUnconfirmed = null;
       render();
       toast('연결을 해제했어요');
     });
