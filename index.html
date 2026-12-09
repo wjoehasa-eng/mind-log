@@ -15,7 +15,566 @@
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
 <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png">
 <link rel="apple-touch-icon" href="./icon-192.png">
-<link rel="stylesheet" href="./styles.css">
+<style>
+/* 마음기록 — 토스 스타일. 밝은 회색 바탕, 흰 카드, 파란 포인트. */
+
+:root {
+  --bg: #f2f4f6;
+  --card: #ffffff;
+  --blue: #3182f6;
+  --blue-weak: #e8f3ff;
+  --text: #191f28;
+  --sub: #6b7684;
+  --mute: #8b95a1;
+  --line: #e5e8eb;
+  --danger: #f04452;
+  --danger-weak: #fdeff0;
+  --radius: 20px;
+  --shadow: 0 1px 2px rgba(17, 24, 39, .04), 0 6px 20px rgba(17, 24, 39, .035);
+  --nav-h: 62px;
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+html, body { margin: 0; padding: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard",
+    "Malgun Gothic", "Noto Sans KR", "Segoe UI", Roboto, sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom));
+}
+
+button, input, textarea, select { font: inherit; color: inherit; }
+button { cursor: pointer; border: 0; background: none; padding: 0; }
+a { color: var(--blue); text-decoration: none; }
+h1, h2, h3, h4, p { margin: 0; }
+
+.app { max-width: 560px; margin: 0 auto; }
+
+/* ── 상단바 ─────────────────────────────── */
+.appbar {
+  position: sticky; top: 0; z-index: 30;
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 8px; padding: 14px 16px 10px;
+  background: rgba(242, 244, 246, .92);
+  backdrop-filter: saturate(160%) blur(12px);
+  -webkit-backdrop-filter: saturate(160%) blur(12px);
+}
+.appbar__brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.appbar__mark {
+  width: 28px; height: 28px; border-radius: 9px; flex: none;
+  display: grid; place-items: center;
+  background: var(--blue); color: #fff;
+}
+.appbar__mark svg { width: 17px; height: 17px; }
+.appbar__title { font-size: 20px; font-weight: 800; letter-spacing: -.4px; }
+.appbar__side { display: flex; align-items: center; gap: 2px; }
+
+.icon-btn {
+  width: 40px; height: 40px; border-radius: 14px;
+  display: grid; place-items: center; color: var(--sub);
+  transition: background .15s, color .15s;
+}
+.icon-btn:active { background: #e9ecef; }
+.icon-btn.is-on { color: var(--blue); background: var(--blue-weak); }
+.icon-btn svg { width: 22px; height: 22px; }
+
+/* ── 동기화 표시 ─────────────────────────── */
+.syncbar {
+  margin: 0 16px 8px; padding: 8px 12px; border-radius: 12px;
+  font-size: 12.5px; color: var(--sub); background: #e9edf1;
+  display: flex; align-items: center; gap: 7px;
+}
+.syncbar[hidden] { display: none; }
+.syncbar.is-error { background: #fdeff0; color: #b3253a; }
+.syncbar__dot {
+  width: 7px; height: 7px; border-radius: 50%; background: var(--blue); flex: none;
+}
+.syncbar.is-error .syncbar__dot { background: var(--danger); }
+.syncbar.is-loading .syncbar__dot { animation: pulse 1s infinite; }
+@keyframes pulse { 0%,100% { opacity: .3 } 50% { opacity: 1 } }
+
+/* ── 화면 ───────────────────────────────── */
+.view { padding: 4px 16px 28px; min-height: 60vh; }
+.view > * + * { margin-top: 12px; }
+
+.card {
+  background: var(--card); border-radius: var(--radius);
+  padding: 18px; box-shadow: var(--shadow);
+}
+
+.section-title {
+  display: flex; align-items: baseline; justify-content: space-between;
+  margin: 22px 2px 10px;
+}
+.section-title h2 { font-size: 16.5px; font-weight: 700; letter-spacing: -.3px; }
+.section-title span { font-size: 12.5px; color: var(--mute); }
+
+/* ── 요약 히어로 ─────────────────────────── */
+.hero { padding: 20px 18px 16px; }
+.hero__eyebrow { font-size: 12.5px; color: var(--mute); font-weight: 600; }
+.hero__stats { display: flex; gap: 4px; margin-top: 12px; }
+.hero__stat { flex: 1 1 0; min-width: 0; }
+.hero__stat b {
+  display: block; font-size: 23px; font-weight: 800; letter-spacing: -.6px; line-height: 1.25;
+}
+.hero__stat b small { font-size: 13px; font-weight: 700; color: var(--mute); margin-left: 1px; }
+.hero__stat span { font-size: 12px; color: var(--sub); }
+.hero__stat em { font-style: normal; font-size: 15px; font-weight: 700; display: block; padding-top: 5px; }
+.hero__divider { width: 1px; background: var(--line); margin: 4px 2px; flex: none; }
+
+.tempbar { margin-top: 16px; }
+.tempbar__track {
+  height: 8px; border-radius: 99px; overflow: hidden;
+  background: linear-gradient(90deg, #e8608a 0%, #f0a04b 25%, #98a2b3 50%, #3fbf8f 75%, #3182f6 100%);
+  opacity: .28;
+}
+.tempbar__mask { position: relative; height: 8px; margin-top: -8px; }
+.tempbar__pin {
+  position: absolute; top: -4px; width: 4px; height: 16px; border-radius: 3px;
+  background: var(--text); transform: translateX(-2px);
+  box-shadow: 0 0 0 2px #fff;
+}
+.tempbar__labels { display: flex; justify-content: space-between; margin-top: 6px; font-size: 10.5px; color: var(--mute); }
+
+/* ── 검색·필터 ──────────────────────────── */
+.search { position: relative; }
+.search input {
+  width: 100%; height: 46px; border: 0; border-radius: 15px;
+  background: #fff; padding: 0 42px 0 42px; font-size: 14.5px;
+  box-shadow: var(--shadow); outline: none;
+}
+.search input::placeholder { color: var(--mute); }
+.search input::-webkit-search-cancel-button { display: none; }
+.search__icon { position: absolute; left: 14px; top: 13px; width: 20px; height: 20px; color: var(--mute); }
+.search__clear {
+  position: absolute; right: 8px; top: 8px; width: 30px; height: 30px;
+  border-radius: 50%; display: none; place-items: center; background: #eef1f4; color: var(--sub);
+}
+.search.has-value .search__clear { display: grid; }
+.search__clear svg { width: 15px; height: 15px; }
+
+.chips { display: flex; gap: 7px; overflow-x: auto; padding: 2px 2px 4px; scrollbar-width: none; }
+.chips::-webkit-scrollbar { display: none; }
+.chip {
+  flex: none; height: 34px; padding: 0 14px; border-radius: 99px;
+  background: #fff; color: var(--sub); font-size: 13.5px; font-weight: 600;
+  box-shadow: 0 1px 2px rgba(17,24,39,.05); white-space: nowrap;
+  transition: background .15s, color .15s;
+}
+.chip.is-on { background: var(--blue); color: #fff; }
+
+/* ── 타임라인 카드 ───────────────────────── */
+.timeline { display: grid; gap: 10px; }
+.entry {
+  width: 100%; text-align: left; background: var(--card); border-radius: 18px;
+  padding: 16px 16px 15px; box-shadow: var(--shadow);
+  display: block; transition: transform .12s;
+}
+.entry:active { transform: scale(.985); }
+.entry__top { display: flex; align-items: center; gap: 8px; }
+.who {
+  display: inline-flex; align-items: center; height: 22px; padding: 0 8px;
+  border-radius: 7px; font-size: 11.5px; font-weight: 800; flex: none;
+}
+.who--heehi { color: #1c6ede; background: #e8f3ff; }
+.who--mobong { color: #087f5b; background: #e3faf3; }
+.who--kkum { color: #a86400; background: #fff4e0; }
+.who--gemini { color: #5f3dc4; background: #f0edff; }
+.who--app { color: #67707d; background: #f0f2f5; }
+
+.chips--who { margin-top: -2px; }
+.chip--who { height: 30px; font-size: 12.5px; padding: 0 12px; }
+
+.quickrow {
+  width: 100%; display: flex; align-items: center; gap: 10px; text-align: left;
+  background: var(--card); border-radius: 16px; padding: 12px 14px;
+  box-shadow: var(--shadow); margin-top: 10px;
+}
+.quickrow__ico { font-size: 18px; flex: none; }
+.quickrow__text { flex: 1 1 auto; min-width: 0; display: grid; }
+.quickrow__text b { font-size: 13.5px; font-weight: 700; }
+.quickrow__text i { font-style: normal; font-size: 11.5px; color: var(--mute); }
+.quickrow svg { width: 18px; height: 18px; color: var(--mute); flex: none; }
+
+.wholist { display: grid; gap: 11px; }
+.whorow { display: grid; grid-template-columns: 70px 1fr 40px 30px; align-items: center; gap: 8px; }
+.whorow__bar { height: 9px; border-radius: 99px; background: #eef1f4; overflow: hidden; }
+.whorow__bar i { display: block; height: 100%; border-radius: 99px; background: #a9b7c9; }
+.whorow--heehi .whorow__bar i { background: #3182F6; }
+.whorow--mobong .whorow__bar i { background: #0CA678; }
+.whorow--kkum .whorow__bar i { background: #F59F00; }
+.whorow--gemini .whorow__bar i { background: #7950F2; }
+.whorow--app .whorow__bar i { background: #a9b7c9; }
+.whorow__num { font-size: 12px; color: var(--sub); font-weight: 700; text-align: right; }
+.whorow__avg { font-size: 12px; color: var(--mute); text-align: right; }
+
+.notice {
+  background: #eef5ff; color: #2b5da8; border-radius: 12px; padding: 11px 13px;
+  font-size: 12.5px; line-height: 1.55; font-weight: 600;
+}
+.entry__date { font-size: 12.5px; color: var(--mute); font-weight: 600; }
+.entry__cat {
+  font-size: 11.5px; color: var(--sub); background: #f2f4f6;
+  padding: 2px 8px; border-radius: 7px; font-weight: 600;
+}
+.entry__title {
+  margin-top: 7px; font-size: 16px; font-weight: 700; letter-spacing: -.3px;
+  display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden;
+}
+.entry__sum {
+  margin-top: 3px; font-size: 13.5px; color: var(--sub);
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.entry__foot { display: flex; align-items: center; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+.tag {
+  font-size: 11.5px; color: #5b6673; background: #f4f6f8;
+  padding: 3px 9px; border-radius: 8px; font-weight: 600;
+}
+.tag--warn { color: #b44b00; background: #fff3e6; }
+
+.badge {
+  display: inline-flex; align-items: center; gap: 5px;
+  height: 24px; padding: 0 9px; border-radius: 8px;
+  font-size: 12px; font-weight: 700; flex: none;
+}
+.badge__dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.m1 { color: #d64570; background: #fdeff3; }
+.m2 { color: #c07516; background: #fdf3e6; }
+.m3 { color: #67707d; background: #f0f2f5; }
+.m4 { color: #16896a; background: #e9f8f2; }
+.m5 { color: #1c6ede; background: #e8f3ff; }
+
+/* ── 빈 상태 ────────────────────────────── */
+.empty { text-align: center; padding: 34px 18px 18px; }
+.empty__art {
+  width: 74px; height: 74px; margin: 0 auto 16px; border-radius: 24px;
+  background: #fff; box-shadow: var(--shadow); display: grid; place-items: center; color: var(--blue);
+}
+.empty__art svg { width: 34px; height: 34px; }
+.empty h3 { font-size: 16.5px; font-weight: 700; }
+.empty p { margin-top: 6px; font-size: 13.5px; color: var(--sub); }
+.empty .btn { margin-top: 16px; }
+
+/* ── 버튼 ──────────────────────────────── */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  height: 48px; padding: 0 18px; border-radius: 14px;
+  font-size: 15px; font-weight: 700; background: #eef1f4; color: var(--text);
+  width: 100%; transition: opacity .15s, transform .1s; white-space: nowrap;
+}
+.btn:active { transform: scale(.99); }
+.btn--primary { background: var(--blue); color: #fff; }
+.btn--soft { background: var(--blue-weak); color: var(--blue); }
+.btn--danger { background: var(--danger-weak); color: var(--danger); }
+.btn--ghost { background: #f2f4f6; color: var(--sub); }
+.btn--sm { height: 40px; font-size: 13.5px; padding: 0 14px; border-radius: 11px; width: auto; }
+.btn:disabled { opacity: .45; }
+.btn-row { display: flex; gap: 8px; }
+.btn-row .btn { flex: 1 1 0; padding: 0 10px; }
+
+/* ── 분석 ──────────────────────────────── */
+.chart { width: 100%; height: auto; display: block; overflow: visible; }
+.chart__grid { stroke: #edf0f3; stroke-width: 1; }
+.chart__line { fill: none; stroke: var(--blue); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.chart__area { fill: url(#moodGrad); }
+.chart__dot { stroke: #fff; stroke-width: 2; }
+.chart__label { font-size: 9.5px; fill: #8b95a1; }
+.chart__ylegend { font-size: 9px; fill: #b0b8c1; }
+
+.rank { display: grid; gap: 12px; }
+.rank__row { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; }
+.rank__name { font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 7px; }
+.rank__idx {
+  width: 18px; height: 18px; border-radius: 6px; background: #f2f4f6; color: var(--sub);
+  font-size: 10.5px; font-weight: 800; display: grid; place-items: center;
+}
+.rank__row:first-child .rank__idx { background: var(--blue); color: #fff; }
+.rank__count { font-size: 12.5px; color: var(--sub); font-weight: 700; }
+.rank__bar { grid-column: 1 / -1; height: 7px; border-radius: 99px; background: #eef1f4; overflow: hidden; }
+.rank__bar i { display: block; height: 100%; border-radius: 99px; background: var(--blue); }
+.rank__bar i.warm { background: #f0a04b; }
+.rank__bar i.mint { background: #3fbf8f; }
+
+.share { display: grid; gap: 11px; }
+.share__row { display: grid; grid-template-columns: 78px 1fr 42px; align-items: center; gap: 10px; }
+.share__name { font-size: 13px; color: var(--sub); font-weight: 600; }
+.share__bar { height: 9px; border-radius: 99px; background: #eef1f4; overflow: hidden; }
+.share__bar i { display: block; height: 100%; border-radius: 99px; background: #a9b7c9; }
+.share__pct { font-size: 12px; color: var(--sub); text-align: right; font-weight: 700; }
+
+/* ── 영역별 감정 온도 ─────────────────────── */
+.catmood { display: grid; gap: 11px; }
+.catmood__row { display: grid; grid-template-columns: 74px 1fr 32px 30px; align-items: center; gap: 9px; }
+.catmood__name { font-size: 12.5px; color: var(--sub); font-weight: 700; white-space: nowrap; }
+.catmood__bar { height: 9px; border-radius: 99px; background: #eef1f4; overflow: hidden; }
+.catmood__bar i { display: block; height: 100%; border-radius: 99px; background: #a9b7c9; transition: width .3s; }
+.catmood__num { font-size: 12.5px; font-weight: 800; text-align: right; color: #2b333c; }
+.catmood__cnt { font-size: 11.5px; color: var(--mute); text-align: right; }
+.catmood__row.is-empty .catmood__name,
+.catmood__row.is-empty .catmood__num { color: var(--mute); font-weight: 600; }
+.catmood__row.is-low .catmood__name,
+.catmood__row.is-low .catmood__num { color: #d64570; }
+.catmood__row.is-low .catmood__bar i { background: #e88aa6; }
+
+.catmood__bar i.m1, .week__track i.m1 { background: #d64570; }
+.catmood__bar i.m2, .week__track i.m2 { background: #c07516; }
+.catmood__bar i.m3, .week__track i.m3 { background: #98a2b3; }
+.catmood__bar i.m4, .week__track i.m4 { background: #3fbf8f; }
+.catmood__bar i.m5, .week__track i.m5 { background: #3182f6; }
+
+/* ── 요일별 감정 흐름 ─────────────────────── */
+.week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 7px; align-items: end; }
+.week__col { display: flex; flex-direction: column; align-items: center; gap: 5px; min-width: 0; }
+.week__val { height: 14px; font-size: 10.5px; font-weight: 800; color: #2b333c; }
+.week__track { width: 100%; max-width: 26px; height: 92px; border-radius: 8px; background: #f2f4f6; position: relative; overflow: hidden; }
+.week__track i { position: absolute; left: 0; right: 0; bottom: 0; border-radius: 8px; background: #a9b7c9; transition: height .3s; }
+.week__day { font-size: 11.5px; color: var(--sub); font-weight: 700; }
+.week__cnt { height: 13px; font-size: 10px; color: var(--mute); }
+.week__col.is-empty .week__day { color: var(--mute); font-weight: 600; }
+
+/* ── 효과 있었던 대처법 ───────────────────── */
+.tips { display: grid; gap: 10px; }
+.tip {
+  display: block; width: 100%; text-align: left; padding: 12px 13px;
+  border-radius: 14px; background: #f8fafb; transition: background .15s;
+}
+.tip:active { background: #eef2f6; }
+.tip__top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.tip__date { font-size: 11.5px; color: var(--mute); white-space: nowrap; }
+.tip__title { margin-top: 6px; font-size: 13.5px; font-weight: 700; color: var(--text); }
+.tip__body { margin-top: 4px; font-size: 13px; line-height: 1.55; color: var(--sub); }
+
+.report--hero { border: 1px solid #e3efff; box-shadow: 0 1px 2px rgba(49, 130, 246, .05), 0 10px 26px rgba(49, 130, 246, .09); }
+
+/* ── 상담가 전환 세그먼트 ─────────────── */
+.seg {
+  display: flex; gap: 4px; padding: 4px; overflow-x: auto;
+  background: #e9edf1; border-radius: 14px; scrollbar-width: none;
+}
+.seg::-webkit-scrollbar { display: none; }
+.seg__btn {
+  flex: none; padding: 7px 7px; border-radius: 11px;
+  font-size: 12px; font-weight: 700; color: var(--sub); white-space: nowrap;
+  transition: background .15s, color .15s;
+}
+.seg__btn.is-on {
+  background: #fff; color: var(--text);
+  box-shadow: 0 1px 2px rgba(17, 24, 39, .08), 0 3px 10px rgba(17, 24, 39, .06);
+}
+
+/* ── 상담가 소개 · 합동 회의 ─────────────── */
+.counsel__top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.counsel__style {
+  font-style: normal; font-size: 11.5px; font-weight: 800; color: var(--sub);
+  background: #f2f4f6; padding: 3px 8px; border-radius: 7px;
+}
+.counsel__count { margin-left: auto; font-size: 12px; color: var(--mute); font-weight: 600; }
+.counsel__desc { margin-top: 9px; font-size: 13px; line-height: 1.58; color: var(--sub); }
+
+.meeting { border: 1px solid #e8eef5; background: linear-gradient(180deg, #fbfdff 0%, #fff 62%); }
+.meeting__head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.meeting__title { font-size: 16.5px; font-weight: 800; letter-spacing: -.3px; }
+.meeting__period { font-size: 12px; color: var(--mute); white-space: nowrap; }
+.meeting__lead { margin-top: 10px; font-size: 14px; line-height: 1.62; color: #2b333c; }
+.meeting__lead.is-muted { font-size: 13.5px; color: var(--mute); }
+.meeting__grid { display: grid; gap: 9px; margin-top: 12px; }
+.meeting__member {
+  padding: 11px 12px; border-radius: 13px; background: #f8fafb;
+  border-left: 3px solid #d8dee6;
+}
+.mp--heehi { border-left-color: #3182F6; }
+.mp--mobong { border-left-color: #0CA678; }
+.mp--kkum { border-left-color: #F59F00; }
+.meeting__who { display: flex; align-items: center; gap: 7px; }
+.meeting__who em { font-style: normal; font-size: 11px; color: var(--mute); font-weight: 700; }
+.meeting__member p { margin-top: 6px; font-size: 13px; line-height: 1.55; color: var(--sub); }
+.meeting__member p.is-muted { color: var(--mute); }
+
+.report__head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.report__kind {
+  font-size: 11.5px; font-weight: 800; color: var(--blue);
+  background: var(--blue-weak); padding: 4px 9px; border-radius: 8px;
+}
+.report__period { font-size: 12px; color: var(--mute); font-weight: 600; }
+.report__body { margin-top: 12px; font-size: 14.5px; line-height: 1.68; color: #2b333c; white-space: pre-wrap; }
+.report__body + .report__body { margin-top: 8px; }
+.report__tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.report__action {
+  margin-top: 14px; padding: 13px 14px; border-radius: 13px;
+  background: #f7f9fb; border-left: 3px solid var(--blue);
+}
+.report__action b { font-size: 12px; color: var(--blue); display: block; margin-bottom: 3px; }
+.report__action p { font-size: 13.5px; color: #37414d; }
+
+/* ── 설정 ──────────────────────────────── */
+.block { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 18px; }
+.block + .block { margin-top: 12px; }
+.block__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.block__title { font-size: 15.5px; font-weight: 700; display: flex; align-items: center; gap: 7px; }
+.block__title svg { width: 18px; height: 18px; color: var(--sub); }
+.block__desc { margin-top: 6px; font-size: 13px; color: var(--sub); }
+.block__body { margin-top: 14px; }
+.block__body > * + * { margin-top: 8px; }
+
+.state {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 12px; font-weight: 700; padding: 4px 9px; border-radius: 8px;
+  background: #f2f4f6; color: var(--sub);
+}
+.state.is-on { background: #e9f8f2; color: #128768; }
+.state__dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+
+.field { display: block; }
+.field + .field { margin-top: 12px; }
+.field__label { display: block; font-size: 12.5px; font-weight: 700; color: var(--sub); margin-bottom: 6px; }
+.field__hint { font-size: 11.5px; color: var(--mute); margin-top: 5px; }
+.input, .textarea {
+  width: 100%; border: 1px solid var(--line); border-radius: 12px;
+  background: #fbfcfd; padding: 12px 13px; font-size: 14.5px; outline: none;
+  transition: border-color .15s, background .15s;
+}
+.input:focus, .textarea:focus { border-color: var(--blue); background: #fff; }
+.textarea { resize: vertical; min-height: 74px; line-height: 1.55; }
+.input--mono { font-size: 12.5px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+
+details.code { margin-top: 4px; }
+details.code summary {
+  list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between;
+  gap: 8px; font-size: 13.5px; font-weight: 700; color: var(--sub); padding: 10px 0;
+}
+details.code summary::-webkit-details-marker { display: none; }
+details.code summary svg { width: 16px; height: 16px; transition: transform .2s; }
+details.code[open] summary svg { transform: rotate(180deg); }
+pre.code {
+  margin: 6px 0 0; max-height: 260px; overflow: auto; background: #0f1720; color: #d8e2ee;
+  border-radius: 12px; padding: 13px; font-size: 11px; line-height: 1.55;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre;
+  -webkit-overflow-scrolling: touch;
+}
+.steps { margin: 10px 0 0; padding-left: 18px; font-size: 13px; color: #4a5561; }
+.steps li { margin: 6px 0; }
+.steps b { color: var(--text); }
+
+.privacy { font-size: 12.5px; color: var(--sub); line-height: 1.7; }
+.privacy b { color: var(--text); }
+
+/* ── 하단 탭 ────────────────────────────── */
+.tabbar {
+  position: fixed; left: 50%; bottom: 0; transform: translateX(-50%);
+  width: 100%; max-width: 560px; z-index: 40;
+  display: flex; background: rgba(255,255,255,.96);
+  backdrop-filter: saturate(160%) blur(14px);
+  -webkit-backdrop-filter: saturate(160%) blur(14px);
+  border-top: 1px solid rgba(229,232,235,.8);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.tabbar__btn {
+  flex: 1 1 0; height: var(--nav-h); display: grid; place-items: center; align-content: center;
+  gap: 3px; color: var(--mute); font-size: 10.5px; font-weight: 700;
+}
+.tabbar__btn svg { width: 23px; height: 23px; }
+.tabbar__btn.is-on { color: var(--blue); }
+
+/* ── FAB ───────────────────────────────── */
+.fab {
+  position: fixed; right: 18px; bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 16px);
+  z-index: 35; width: 56px; height: 56px; border-radius: 50%;
+  background: var(--blue); color: #fff; display: grid; place-items: center;
+  box-shadow: 0 6px 18px rgba(49,130,246,.36);
+  transition: transform .12s;
+}
+.fab:active { transform: scale(.94); }
+.fab svg { width: 26px; height: 26px; }
+.fab[hidden] { display: none; }
+@media (min-width: 620px) {
+  .fab { right: calc(50% - 280px + 18px); }
+}
+
+/* ── 바텀시트 ───────────────────────────── */
+.overlay {
+  position: fixed; inset: 0; z-index: 60; background: rgba(17,24,39,.42);
+  display: flex; align-items: flex-end; justify-content: center;
+  animation: fadein .18s ease;
+}
+@keyframes fadein { from { opacity: 0 } to { opacity: 1 } }
+.sheet {
+  width: 100%; max-width: 560px; max-height: 92vh; background: var(--bg);
+  border-radius: 24px 24px 0 0; display: flex; flex-direction: column;
+  animation: slideup .22s cubic-bezier(.2,.8,.2,1);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+@keyframes slideup { from { transform: translateY(18px) } to { transform: none } }
+.sheet__grip { padding: 10px 0 2px; display: grid; place-items: center; flex: none; }
+.sheet__grip i { width: 38px; height: 4px; border-radius: 99px; background: #d3d8de; display: block; }
+.sheet__head {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 4px 18px 12px; flex: none;
+}
+.sheet__head h2 { font-size: 18px; font-weight: 800; letter-spacing: -.4px; }
+.sheet__body { overflow-y: auto; padding: 0 16px 16px; -webkit-overflow-scrolling: touch; }
+.sheet__foot {
+  flex: none; padding: 10px 16px 14px; background: var(--bg);
+  border-top: 1px solid rgba(229,232,235,.9);
+}
+.sheet__foot .btn + .btn { margin-top: 8px; }
+.close-btn { width: 34px; height: 34px; border-radius: 50%; background: #e9ecef; display: grid; place-items: center; color: var(--sub); flex: none; }
+.close-btn svg { width: 16px; height: 16px; }
+
+/* 상세 */
+.detail__meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.detail__title { margin-top: 12px; font-size: 20px; font-weight: 800; letter-spacing: -.5px; line-height: 1.35; }
+.detail__sections { margin-top: 8px; display: grid; gap: 10px; }
+.dsec { background: #fff; border-radius: 16px; padding: 15px 15px 14px; box-shadow: var(--shadow); }
+.dsec__label {
+  font-size: 11.5px; font-weight: 800; color: var(--mute); letter-spacing: .2px;
+  display: flex; align-items: center; gap: 6px;
+}
+.dsec__label i { width: 5px; height: 5px; border-radius: 50%; background: #c3cad3; display: block; }
+.dsec__body { margin-top: 7px; font-size: 14.5px; line-height: 1.66; color: #2b333c; white-space: pre-wrap; }
+.dsec--muted .dsec__body { color: var(--mute); }
+.dsec--ai { border: 1px solid #d7e8fe; background: linear-gradient(180deg, #f7fbff, #fff); }
+.dsec--ai .dsec__label { color: var(--blue); }
+.dsec--ai .dsec__label i { background: var(--blue); }
+.dsec__tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
+.moodmeter { display: flex; gap: 4px; margin-top: 8px; }
+.moodmeter i { flex: 1 1 0; height: 6px; border-radius: 99px; background: #eef1f4; }
+.moodmeter i.on { background: currentColor; }
+
+/* 폼 */
+.form-cat { display: flex; flex-wrap: wrap; gap: 7px; }
+.form-cat .chip { height: 36px; }
+.moodpick { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.moodpick button {
+  border-radius: 12px; background: #fff; border: 1px solid var(--line);
+  padding: 9px 2px 8px; display: grid; gap: 3px; justify-items: center;
+  color: var(--sub); transition: border-color .15s, background .15s, color .15s;
+}
+.moodpick button b { font-size: 14px; font-weight: 800; }
+.moodpick button span { font-size: 10.5px; font-weight: 600; }
+.moodpick button.is-on { border-color: var(--blue); background: var(--blue-weak); color: var(--blue); }
+.patternpick { display: flex; flex-wrap: wrap; gap: 6px; }
+.patternpick .chip { height: 32px; font-size: 12.5px; padding: 0 11px; background: #fff; }
+.patternpick .chip.is-on { background: #fff3e6; color: #b44b00; }
+
+/* 토스트 */
+.toast {
+  position: fixed; left: 50%; bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 26px);
+  transform: translate(-50%, 12px); z-index: 90;
+  background: rgba(25,31,40,.94); color: #fff; font-size: 13.5px; font-weight: 600;
+  padding: 11px 16px; border-radius: 12px; max-width: calc(100% - 40px);
+  opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s;
+  text-align: center;
+}
+.toast.is-on { opacity: 1; transform: translate(-50%, 0); }
+
+.hidden { display: none !important; }
+</style>
 </head>
 <body>
 <div class="app">
@@ -61,6 +620,2528 @@
 
 <input type="file" id="jsonInput" accept=".json,application/json,*/*" hidden>
 
-<script type="module" src="./js/app.js"></script>
+<script type="module">
+/* 마음기록 — 단일 파일 빌드.
+   원래 styles.css + js/store.js · js/sheet.js · js/gemini.js · js/app.js 로 나뉘어 있던
+   코드를 한 파일로 합쳤다. 각 모듈은 원래의 모듈 스코프를 지키도록 IIFE로 감쌌고,
+   모듈 사이의 이름은 아래 구조 분해로만 이어진다. */
+
+/* ===== js/store.js ===== */
+const store = (function () {
+/* 저장소 — 이 기기 브라우저(localStorage)에만 저장한다.
+   - 기록 한 건은 id 로 구분하고, 고치면 updatedAt 이 바뀐다.
+   - 지운 기록은 deleted=true 로 남겨 둔다(시트에서 다시 내려와 되살아나지 않게).
+   - 받아온 기록은 id 기준으로 합치고, 빈 값으로 기존 내용을 덮지 않는다.
+   - 기록 형식(CBT 기반):
+       situation 상황·촉발 요인 / autoThought 그때 스친 생각 / moodScore·moodLabel 감정과 강도
+       coping 내 대처와 결과 / patterns 반복되는 생각 습관 / aiInsight 직설적 분석과 해결책 */
+
+const KEY = 'mind_log_v1';
+const SUM_KEY = 'mind_log_summaries_v1';
+
+const CATEGORIES = ['교직·일', '가정·육아', '관계', '나·감정', '미래·재테크', '기타'];
+
+/* 상담자 구분 — source 값은 시트에도 그대로 저장된다.
+   heehi: 희희파워(CBT) / mobong: 모봉(해결중심) / kkum: 꿈동감동(수용전념)
+   gemini: 제미나이 상담 붙여넣기 / app: 앱에서 직접 기록
+   예전 값인 pickle(피클)은 heehi 로 읽는다. */
+const COUNSELORS = [
+  { key: 'heehi', label: '희희파워', style: 'CBT', color: '#3182F6',
+    desc: '생각의 허점을 짚고, 바로 해 볼 수 있는 행동 과제로 바꿉니다.' },
+  { key: 'mobong', label: '모봉', style: '해결중심', color: '#0CA678',
+    desc: '문제보다 이미 통하는 해결책과 다음 한 걸음에 집중합니다.' },
+  { key: 'kkum', label: '꿈동감동', style: '수용전념', color: '#F59F00',
+    desc: '불편한 감정을 밀어내지 않고, 가치에 맞는 행동을 골라 봅니다.' },
+  { key: 'gemini', label: '제미나이', style: '자유 상담', color: '#7950F2',
+    desc: '정해진 틀 없이 제미나이의 시선과 방식으로 정리한 이야기입니다.' },
+  { key: 'app', label: '직접기록', style: '내 기록', color: '#8B95A1',
+    desc: '내가 직접 남긴 기록입니다.' },
+];
+
+function counselorKey(v) {
+  const s = String(v == null ? '' : v).trim().toLowerCase();
+  if (/^(gemini|제미나이|geminai|bard|제미나이상담)$/.test(s)) return 'gemini';
+  if (/^(kkum|꿈동감동|꿈동|kkumdonggamdong)$/.test(s)) return 'kkum';
+  if (/^(mobong|모봉|모봉이|mb)$/.test(s)) return 'mobong';
+  if (/^(heehi|희희파워|희희|pickle|피클|pkl)$/.test(s)) return 'heehi';
+  return 'app';
+}
+
+function counselorInfo(v) {
+  const k = counselorKey(v);
+  return COUNSELORS.find((c) => c.key === k) || COUNSELORS[COUNSELORS.length - 1];
+}
+
+function counselorLabel(v) {
+  const k = counselorKey(v);
+  const hit = COUNSELORS.find((c) => c.key === k);
+  return hit ? hit.label : '직접기록';
+}
+
+const MOODS = [
+  { score: 1, label: '매우 무거움' },
+  { score: 2, label: '무거움' },
+  { score: 3, label: '보통' },
+  { score: 4, label: '괜찮음' },
+  { score: 5, label: '편안함' },
+];
+
+/* 반복되는 생각 습관(인지 왜곡) 기본 태그 */
+const DEFAULT_PATTERNS = [
+  '과도한 책임감', '흑백논리', '최악 상상', '타인 기준', '자기비난',
+  '확증편향', '당연시하기', '감정을 사실로', '일반화',
+];
+
+function uid(prefix = 'r') {
+  return prefix + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+}
+
+function nowIso() {
+  const d = new Date();
+  const p = (n) => String(n).padStart(2, '0');
+  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + 'T' +
+    p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds());
+}
+
+function today() {
+  const d = new Date();
+  const p = (n) => String(n).padStart(2, '0');
+  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+}
+
+function str(v, max) {
+  return String(v == null ? '' : v).replace(/\r\n/g, '\n').trim().slice(0, max);
+}
+
+function parsePatterns(v) {
+  let arr;
+  if (Array.isArray(v)) arr = v;
+  else {
+    const s = String(v == null ? '' : v).trim();
+    if (!s) return [];
+    if (/^\s*\[/.test(s)) {
+      try {
+        const p = JSON.parse(s);
+        arr = Array.isArray(p) ? p : s.split(',');
+      } catch (e) { arr = s.split(','); }
+    } else {
+      arr = s.split(/[,\n]/);
+    }
+  }
+  const out = [];
+  for (const t of arr) {
+    const v = String(t == null ? '' : t).replace(/^#+/, '').replace(/\s+/g, ' ').trim().slice(0, 20);
+    if (v && out.indexOf(v) < 0) out.push(v);
+    if (out.length >= 8) break;
+  }
+  return out;
+}
+
+function normalize(r) {
+  if (!r || typeof r !== 'object') return null;
+  const id = str(r.id, 60) || uid();
+  const title = str(r.title, 80);
+  const situation = str(r.situation, 1200);
+  const autoThought = str(r.autoThought, 1200);
+  const coping = str(r.coping, 1200);
+  const summary = str(r.summary, 240);
+  const userWords = str(r.userWords, 4000);
+  const aiInsight = str(r.aiInsight, 3000);
+  if (!title && !situation && !autoThought && !coping && !summary && !userWords && !aiInsight) return null;
+
+  const createdAt = str(r.createdAt, 25) || nowIso();
+  let date = str(r.date, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) date = createdAt.slice(0, 10);
+
+  return {
+    id,
+    createdAt,
+    updatedAt: str(r.updatedAt, 25) || createdAt,
+    date,
+    category: CATEGORIES.indexOf(r.category) >= 0 ? r.category : '기타',
+    moodScore: Math.max(1, Math.min(5, Math.round(Number(r.moodScore) || 3))),
+    moodLabel: str(r.moodLabel, 24),
+    title: title || (situation ? situation.slice(0, 40) : (autoThought ? autoThought.slice(0, 40) : '기록')),
+    situation,
+    autoThought,
+    coping,
+    summary: summary || autoThought.slice(0, 120) || situation.slice(0, 120),
+    userWords,
+    aiInsight,
+    patterns: parsePatterns(r.patterns),
+    source: counselorKey(r.source || 'app'),
+    deleted: r.deleted === true || String(r.deleted).toLowerCase() === 'true',
+  };
+}
+
+function readList(key) {
+  try {
+    const raw = localStorage.getItem(key);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (e) { return []; }
+}
+
+function load() {
+  const out = [];
+  for (const r of readList(KEY)) {
+    const clean = normalize(r);
+    if (clean) out.push(clean);
+  }
+  out.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : (a.createdAt < b.createdAt ? 1 : -1)));
+  return out;
+}
+
+function saveAll(list) {
+  try {
+    localStorage.setItem(KEY, JSON.stringify((list || []).filter(Boolean)));
+    return true;
+  } catch (e) { return false; }
+}
+
+function upsert(list, record) {
+  const clean = normalize(record);
+  if (!clean) return list;
+  clean.updatedAt = nowIso();
+  const out = list.slice();
+  const i = out.findIndex((r) => r.id === clean.id);
+  if (i >= 0) out[i] = clean; else out.push(clean);
+  out.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : (a.createdAt < b.createdAt ? 1 : -1)));
+  saveAll(out);
+  return out;
+}
+
+function softRemove(list, id) {
+  const out = list.map((r) => (r.id === id ? Object.assign({}, r, { deleted: true, updatedAt: nowIso() }) : r));
+  saveAll(out);
+  return out;
+}
+
+/** 들어온 값을 비어 있지 않을 때만 채운다(빈 값 덮어쓰기 방지). */
+function fillEmpty(base, extra) {
+  const out = Object.assign({}, base);
+  for (const k of ['title', 'situation', 'autoThought', 'coping', 'summary', 'userWords', 'aiInsight', 'moodLabel']) {
+    if (!out[k] && extra[k]) out[k] = extra[k];
+  }
+  if (!out.patterns || !out.patterns.length) out.patterns = extra.patterns || [];
+  return out;
+}
+
+function newer(a, b) {
+  return String(a.updatedAt || '') >= String(b.updatedAt || '') ? a : b;
+}
+
+/** 두 목록을 id 로 합친다. 지움 표시는 어느 쪽에 있든 유지된다. */
+function mergeRecords(current, incoming) {
+  const map = new Map();
+  for (const r of current || []) {
+    const c = normalize(r);
+    if (c) map.set(c.id, c);
+  }
+  for (const r of incoming || []) {
+    const c = normalize(r);
+    if (!c) continue;
+    const old = map.get(c.id);
+    if (!old) { map.set(c.id, c); continue; }
+    const pick = newer(old, c);
+    const other = pick === old ? c : old;
+    const merged = fillEmpty(pick, other);
+    merged.createdAt = [old.createdAt, c.createdAt].filter(Boolean).sort()[0] || merged.createdAt;
+    merged.deleted = !!old.deleted || !!c.deleted;
+    merged.updatedAt = newer(old, c).updatedAt;
+    map.set(c.id, merged);
+  }
+  const out = Array.from(map.values());
+  out.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : (a.createdAt < b.createdAt ? 1 : -1)));
+  return out;
+}
+
+/* ── 분석 요약 ─────────────────────────────── */
+
+/** 요약이 어느 상담가(또는 종합)의 것인지. 예전 요약은 종합으로 본다. */
+function summaryCounselor(v) {
+  const s = String(v == null ? '' : v).trim();
+  if (!s || /^(종합|전체|all|total)$/i.test(s)) return '전체';
+  return counselorKey(s);
+}
+
+/** 합동 회의 메모 — 세 상담가 소견과 공동 실행 전략. */
+function normalizeMeeting(v) {
+  let m = v;
+  if (typeof m === 'string') {
+    const t = m.trim();
+    if (!t) return null;
+    try { m = JSON.parse(t); } catch (e) { return null; }
+  }
+  if (!m || typeof m !== 'object') return null;
+  const headline = str(m.headline || m.summary || m.conclusion, 600);
+  const members = [];
+  for (const item of (Array.isArray(m.members) ? m.members : [])) {
+    if (!item || typeof item !== 'object') continue;
+    const point = str(item.point || item.note || item.text || item.summary, 600);
+    if (!point) continue;
+    members.push({ key: counselorKey(item.key || item.counselor || item.label), point });
+  }
+  const strategy = [];
+  const raw = m.strategy || m.strategies || m.actions || [];
+  const list = Array.isArray(raw) ? raw : String(raw || '').split(/\r?\n+/);
+  for (const x of list) {
+    const t = str(x, 240);
+    if (t) strategy.push(t);
+    if (strategy.length >= 6) break;
+  }
+  if (!headline && !members.length && !strategy.length) return null;
+  return { headline, members, strategy };
+}
+
+function normalizeSummary(s) {
+  if (!s || typeof s !== 'object') return null;
+  const id = str(s.id, 60) || uid('s');
+  const overallSummary = str(s.overallSummary, 4000);
+  const topPatterns = parsePatterns(s.topPatterns);
+  const encouragement = str(s.encouragement, 1200);
+  const periodLabel = str(s.periodLabel, 40);
+  const counselor = summaryCounselor(s.counselor || s.who);
+  const meeting = normalizeMeeting(s.meeting != null ? s.meeting : s.meetingJson);
+  if (!overallSummary && !encouragement && !topPatterns.length && !meeting) return null;
+  return {
+    id,
+    updatedAt: str(s.updatedAt, 25) || nowIso(),
+    periodLabel,
+    overallSummary,
+    topPatterns,
+    encouragement,
+    counselor,
+    meeting,
+  };
+}
+
+function loadSummaries() {
+  const out = [];
+  for (const s of readList(SUM_KEY)) {
+    const c = normalizeSummary(s);
+    if (c) out.push(c);
+  }
+  out.sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : -1));
+  return out;
+}
+
+function saveSummaries(list) {
+  try { localStorage.setItem(SUM_KEY, JSON.stringify((list || []).filter(Boolean))); return true; }
+  catch (e) { return false; }
+}
+
+function upsertSummary(list, summary) {
+  const c = normalizeSummary(summary);
+  if (!c) return list;
+  const out = list.slice();
+  const i = out.findIndex((s) => s.id === c.id);
+  if (i >= 0) out[i] = c; else out.push(c);
+  out.sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : -1));
+  saveSummaries(out);
+  return out;
+}
+
+function mergeSummaries(current, incoming) {
+  const map = new Map();
+  for (const s of current || []) { const c = normalizeSummary(s); if (c) map.set(c.id, c); }
+  for (const s of incoming || []) {
+    const c = normalizeSummary(s);
+    if (!c) continue;
+    const old = map.get(c.id);
+    if (!old) { map.set(c.id, c); continue; }
+    const pick = newer(old, c);
+    const other = pick === old ? c : old;
+    map.set(c.id, {
+      ...pick,
+      periodLabel: pick.periodLabel || other.periodLabel,
+      overallSummary: pick.overallSummary || other.overallSummary,
+      encouragement: pick.encouragement || other.encouragement,
+      topPatterns: (pick.topPatterns && pick.topPatterns.length) ? pick.topPatterns : (other.topPatterns || []),
+      counselor: pick.counselor || other.counselor,
+      meeting: pick.meeting || other.meeting,
+    });
+  }
+  const out = Array.from(map.values());
+  out.sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : -1));
+  return out;
+}
+
+/* ── 백업 ─────────────────────────────────── */
+
+function exportPayload(records, summaries) {
+  return {
+    app: 'mind-log',
+    version: 1,
+    exportedAt: nowIso(),
+    count: (records || []).length,
+    records: (records || []).filter((r) => !r.deleted),
+    summaries: summaries || [],
+  };
+}
+
+/** 백업 JSON(문자열/객체)을 읽어 { records, summaries } 로 돌려준다. 실패는 throw. */
+function parseBackup(raw) {
+  let data = raw;
+  if (typeof raw === 'string') {
+    try { data = JSON.parse(raw); } catch (e) { throw new Error('JSON 형식이 아니에요'); }
+  }
+  if (!data || typeof data !== 'object') throw new Error('백업 파일을 읽지 못했어요');
+  const list = Array.isArray(data) ? data : (Array.isArray(data.records) ? data.records : null);
+  if (!list) throw new Error('기록 목록이 없어요');
+  const records = [];
+  for (const r of list) { const c = normalize(r); if (c) records.push(c); }
+  const summaries = [];
+  for (const s of (Array.isArray(data.summaries) ? data.summaries : [])) {
+    const c = normalizeSummary(s); if (c) summaries.push(c);
+  }
+  if (!records.length && !summaries.length) throw new Error('가져올 기록이 없어요');
+  return { records, summaries };
+}
+
+  return { CATEGORIES, COUNSELORS, counselorKey, counselorInfo, counselorLabel, MOODS, DEFAULT_PATTERNS, uid, nowIso, today, parsePatterns, normalize, load, saveAll, upsert, softRemove, mergeRecords, summaryCounselor, normalizeMeeting, normalizeSummary, loadSummaries, saveSummaries, upsertSummary, mergeSummaries, exportPayload, parseBackup };
+})();
+
+/* ===== js/sheet.js ===== */
+const sheet = (function () {
+/* 비공개 구글 시트(Apps Script 웹 앱) 연동
+   - 앱 코드에는 어떤 시트 주소도 들어 있지 않다. 링크의 #s= 값이나
+     설정에 붙여넣은 주소로만 받아 이 기기 브라우저에만 보관한다.
+   - 읽기는 JSONP(action=load), 쓰기는 POST(text/plain, no-cors)로 보낸다.
+     쓰기 응답은 브라우저가 가려 주므로, 보낸 뒤 다시 읽어 확인할 수 있다.
+   - 받아온 기록은 id 기준으로 합치고, 기기에 있는 기록을 지우거나 덮지 않는다. */
+
+const KEY = 'mind_log_sheet_url_v1';
+const SYNC_KEY = 'mind_log_last_sync_v1';
+const HASH_KEYS = ['s', 'sync'];
+
+function isUrl(u) {
+  return typeof u === 'string' && /^https:\/\/[^\s]+$/i.test(u);
+}
+
+function getSheetUrl() {
+  try {
+    const v = localStorage.getItem(KEY);
+    return isUrl(v) ? v : null;
+  } catch (e) { return null; }
+}
+
+function setSheetUrl(url) {
+  if (!isUrl(url)) return false;
+  try { localStorage.setItem(KEY, String(url).trim()); return true; } catch (e) { return false; }
+}
+
+function clearSheetUrl() {
+  try { localStorage.removeItem(KEY); localStorage.removeItem(SYNC_KEY); } catch (e) {}
+}
+
+function getLastSync() {
+  try { return localStorage.getItem(SYNC_KEY) || ''; } catch (e) { return ''; }
+}
+
+function markSynced(stamp) {
+  try { localStorage.setItem(SYNC_KEY, stamp || fmtNow()); } catch (e) {}
+}
+
+function fmtNow() {
+  const d = new Date();
+  const p = (n) => String(n).padStart(2, '0');
+  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' +
+    p(d.getHours()) + ':' + p(d.getMinutes());
+}
+
+function b64decode(s) {
+  let t = String(s).replace(/-/g, '+').replace(/_/g, '/').replace(/\s+/g, '');
+  while (t.length % 4) t += '=';
+  const bin = atob(t);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new TextDecoder().decode(bytes);
+}
+
+function b64encode(str) {
+  const bytes = new TextEncoder().encode(String(str));
+  let bin = '';
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+/** 링크에 담긴 값 하나를 https 주소로 풀어 본다. 못 풀면 null. */
+function normalizeSheetUrl(raw) {
+  if (!raw) return null;
+  let v = String(raw).trim();
+  if (v.startsWith('#')) v = v.slice(1);
+  const eq = v.indexOf('=');
+  if (eq > 0 && HASH_KEYS.indexOf(v.slice(0, eq).toLowerCase()) >= 0) v = v.slice(eq + 1);
+  if (!v) return null;
+  if (isUrl(v)) return v;
+  try {
+    const dec = decodeURIComponent(v);
+    if (isUrl(dec)) return dec;
+  } catch (e) {}
+  try {
+    const dec = b64decode(v);
+    if (isUrl(dec)) return dec;
+  } catch (e) {}
+  return null;
+}
+
+/** 지금 주소창의 #s=... (?s=...) 에서 시트 주소를 읽는다.
+ *  찾으면 이 기기에 저장하고 주소창에서는 지운다. */
+function captureFromLocation() {
+  if (typeof location === 'undefined') return null;
+  let found = null;
+
+  const hash = (location.hash || '').replace(/^#/, '');
+  if (hash) {
+    for (const p of hash.split('&')) {
+      const eq = p.indexOf('=');
+      if (eq < 0) continue;
+      if (HASH_KEYS.indexOf(p.slice(0, eq).toLowerCase()) >= 0) {
+        found = normalizeSheetUrl(p.slice(eq + 1));
+        if (found) break;
+      }
+    }
+  }
+  if (!found && location.search) {
+    try {
+      const sp = new URLSearchParams(location.search);
+      for (const k of HASH_KEYS) {
+        if (sp.has(k)) {
+          found = normalizeSheetUrl(sp.get(k));
+          if (found) break;
+        }
+      }
+    } catch (e) {}
+  }
+  if (!found) return null;
+  setSheetUrl(found);
+
+  try {
+    const u = new URL(location.href);
+    u.hash = '';
+    for (const k of HASH_KEYS) u.searchParams.delete(k);
+    history.replaceState(null, '', u.pathname + (u.search || ''));
+  } catch (e) {}
+  return found;
+}
+
+/** 이 기기에서 다시 열 수 있는 연결 링크 */
+function buildSheetLink(url) {
+  const base = location.origin + location.pathname;
+  return base + '#s=' + b64encode(url);
+}
+
+/* ---------- 주고받기 ---------- */
+
+function jsonp(url, params, timeoutMs) {
+  return new Promise((resolve, reject) => {
+    const cb = 'mindLogCb' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    const qs = Object.keys(params || {})
+      .map((k) => encodeURIComponent(k) + '=' + encodeURIComponent(params[k])).join('&');
+    const s = document.createElement('script');
+    let done = false;
+    const timer = setTimeout(() => {
+      if (!done) { done = true; cleanup(); reject(new Error('응답이 없어요 (시간 초과)')); }
+    }, timeoutMs || 18000);
+    function cleanup() {
+      clearTimeout(timer);
+      try { delete window[cb]; } catch (e) { window[cb] = undefined; }
+      if (s.parentNode) s.parentNode.removeChild(s);
+    }
+    window[cb] = (data) => { if (done) return; done = true; cleanup(); resolve(data); };
+    s.onerror = () => { if (done) return; done = true; cleanup(); reject(new Error('시트에 연결하지 못했어요')); };
+    s.src = url + (url.indexOf('?') >= 0 ? '&' : '?') + (qs ? qs + '&' : '') + 'callback=' + cb;
+    document.body.appendChild(s);
+  });
+}
+
+function toWire(r) {
+  return {
+    id: String(r.id || ''),
+    createdAt: String(r.createdAt || ''),
+    updatedAt: String(r.updatedAt || ''),
+    date: String(r.date || ''),
+    category: String(r.category || ''),
+    moodScore: Number(r.moodScore) || 0,
+    moodLabel: String(r.moodLabel || ''),
+    title: String(r.title || ''),
+    situation: String(r.situation || ''),
+    autoThought: String(r.autoThought || ''),
+    coping: String(r.coping || ''),
+    summary: String(r.summary || ''),
+    userWords: String(r.userWords || ''),
+    aiInsight: String(r.aiInsight || ''),
+    patterns: (r.patterns || []).join(','),
+    source: String(r.source || 'app'),
+    deleted: !!r.deleted,
+  };
+}
+
+function fromWire(w) {
+  if (!w || !w.id) return null;
+  return {
+    id: String(w.id),
+    createdAt: String(w.createdAt || ''),
+    updatedAt: String(w.updatedAt || ''),
+    date: String(w.date || ''),
+    category: String(w.category || ''),
+    moodScore: Number(w.moodScore) || 3,
+    moodLabel: String(w.moodLabel || ''),
+    title: String(w.title || ''),
+    situation: String(w.situation || ''),
+    autoThought: String(w.autoThought || ''),
+    coping: String(w.coping || ''),
+    summary: String(w.summary || ''),
+    userWords: String(w.userWords || ''),
+    aiInsight: String(w.aiInsight || ''),
+    patterns: w.patterns || '',
+    source: String(w.source || 'sheet'),
+    deleted: w.deleted === true || String(w.deleted).toLowerCase() === 'true',
+  };
+}
+
+function summaryToWire(s) {
+  return {
+    id: String(s.id || ''),
+    updatedAt: String(s.updatedAt || ''),
+    periodLabel: String(s.periodLabel || ''),
+    overallSummary: String(s.overallSummary || ''),
+    topPatterns: (s.topPatterns || []).join(','),
+    encouragement: String(s.encouragement || ''),
+    counselor: String(s.counselor || '전체'),
+    meetingJson: s.meeting ? JSON.stringify(s.meeting) : '',
+  };
+}
+
+/** 시트에서 기록·분석요약을 읽어 온다. 실패는 throw. */
+async function pullSheet(url) {
+  if (!isUrl(url)) throw new Error('시트 주소를 확인해 주세요');
+  const res = await jsonp(url, { action: 'load' });
+  if (!res || res.ok === false) throw new Error((res && res.error) || '시트에서 불러오지 못했어요');
+  const recRows = Array.isArray(res.records) ? res.records
+    : (Array.isArray(res.rows) ? res.rows : []);
+  const records = [];
+  for (const w of recRows) { const r = fromWire(w); if (r) records.push(r); }
+  const summaries = [];
+  for (const s of (Array.isArray(res.summaries) ? res.summaries : [])) {
+    if (s && s.id) summaries.push(s);
+  }
+  return { records, summaries, sheetUpdatedAt: res.updatedAt || '' };
+}
+
+/** 기록 한 건(또는 여러 건)을 시트에 올린다(있으면 갱신). 응답은 읽지 않는다. */
+async function pushRows(url, records, mode) {
+  if (!isUrl(url)) throw new Error('시트 주소를 확인해 주세요');
+  const rows = (records || []).map(toWire).filter(Boolean);
+  if (!rows.length) return { sent: 0 };
+  await fetch(url, {
+    method: 'POST',
+    mode: 'no-cors',
+    cache: 'no-store',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ action: mode === 'merge' ? 'merge' : 'upsert', app: 'mind-log', rows }),
+  });
+  return { sent: rows.length };
+}
+
+/** 기록 한 건을 시트에서 지운다(지움 표시 — 행은 남긴다). */
+async function pushDelete(url, id) {
+  if (!isUrl(url)) throw new Error('시트 주소를 확인해 주세요');
+  await fetch(url, {
+    method: 'POST',
+    mode: 'no-cors',
+    cache: 'no-store',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ action: 'delete', app: 'mind-log', id: String(id || '') }),
+  });
+  return { deleted: id };
+}
+
+/** 분석 요약을 시트 `분석요약` 탭에 올린다. */
+async function pushSummary(url, summary) {
+  if (!isUrl(url)) throw new Error('시트 주소를 확인해 주세요');
+  await fetch(url, {
+    method: 'POST',
+    mode: 'no-cors',
+    cache: 'no-store',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ action: 'saveSummary', app: 'mind-log', summary: summaryToWire(summary) }),
+  });
+  return { saved: true };
+}
+
+  return { getSheetUrl, setSheetUrl, clearSheetUrl, getLastSync, markSynced, fmtNow, normalizeSheetUrl, captureFromLocation, buildSheetLink, toWire, fromWire, summaryToWire, pullSheet, pushRows, pushDelete, pushSummary };
+})();
+
+const { CATEGORIES, DEFAULT_PATTERNS, counselorKey, today } = store;
+
+/* ===== js/gemini.js ===== */
+const gemini = (function () {
+/* 제미나이 상담 붙여넣기 — 자유 정리 프롬프트와 붙여넣은 답 파싱
+   - 프롬프트는 제미나이의 시선과 상담 방식 그대로 1·2·3으로 자유롭게 정리해 달라고만 부탁한다.
+   - 파서는 1·2·3 번호 목록, `제목: 내용` 줄글, JSON, 일반 줄글을 모두 받는다. */
+
+
+const GEMINI_PROMPT = `오늘 나눈 상담 내용을 네 시선과 상담 방식 그대로 자유롭게 정리해 줘.
+
+1. 오늘 다룬 핵심 이야기와 내 감정
+2. 네가 본 이 상황의 핵심이나 흐름
+3. 네 관점에서 해주고 싶은 조언이나 제안`;
+
+const ALIAS = {
+  date: ['date', '날짜', '일자'],
+  category: ['category', '카테고리', '분류', '주제'],
+  moodScore: ['moodscore', 'mood', '감정점수', '감정 점수', '점수', '감정온도', '감정 온도', '온도'],
+  moodLabel: ['moodlabel', '감정키워드', '감정 키워드', '감정', '키워드'],
+  title: ['title', '제목', '한줄제목', '한 줄 제목'],
+  summary: ['summary', '요약', '한줄요약', '한 줄 요약'],
+  situation: ['situation', '상황', '촉발요인', '촉발 요인', '상황·촉발 요인', '상황/촉발 요인'],
+  autoThought: ['autothought', '자동적사고', '자동적 사고', '스친생각', '스친 생각', '생각'],
+  coping: ['coping', '대처', '대처와결과', '대처와 결과', '대처 및 결과'],
+  patterns: ['patterns', 'pattern', '패턴', '생각의허점', '생각의 허점', '생각습관', '생각 습관', '인지왜곡', '인지 왜곡'],
+  aiInsight: ['aiinsight', 'insight', '분석', '직설적분석', '직설적 분석', '인사이트', '해결책', '조언', '제안'],
+  userWords: ['userwords', '메모', '한말', '한 말', '대화원문', '상담내용'],
+};
+
+/* 감정 낱말 → 감정 온도. 앞에 나온 낱말을 그날의 감정으로 본다. */
+const MOOD_WORDS = [
+  ['무기력', 1, /무기력|무너|절망|포기하고\s*싶/],
+  ['불안', 2, /불안|두려|걱정|초조|조마조마/],
+  ['우울', 2, /우울|슬퍼|슬펐|울적|눈물/],
+  ['분노', 2, /분노|화가|화남|짜증|억울|열받/],
+  ['서운함', 2, /서운|섭섭/],
+  ['지침', 2, /지침|지쳐|지쳤|피곤|녹초|힘들/],
+  ['무거움', 2, /무거|버겁|벅차/],
+  ['답답함', 2, /답답/],
+  ['속상함', 2, /속상/],
+  ['외로움', 2, /외로/],
+  ['자책', 2, /자책|죄책|미안|후회/],
+  ['부담', 2, /부담|압박/],
+  ['혼란', 3, /혼란|복잡|갈피/],
+  ['안도', 4, /안도|다행|한숨\s*(이|돌)/],
+  ['괜찮음', 4, /괜찮/],
+  ['뿌듯함', 4, /뿌듯/],
+  ['기대', 4, /기대/],
+  ['감사', 4, /감사|고맙/],
+  ['후련함', 4, /후련|가벼워|가벼움/],
+  ['편안함', 4, /편안|안정|든든/],
+  ['평온', 5, /평온|행복|즐거|설렘|충만/],
+];
+
+const ADVICE_HINT = /해\s*보|해보|해\s*볼|권해|권합니다|권유|제안|추천|시도|연습|적어\s*보|말해\s*보|물어\s*보|정리해\s*보|하루|먼저/;
+
+function keyFor(name) {
+  const n = String(name || '').toLowerCase().replace(/\s+/g, ' ').trim();
+  for (const k of Object.keys(ALIAS)) {
+    if (ALIAS[k].some((a) => a.toLowerCase() === n || a.toLowerCase().replace(/\s+/g, ' ') === n)) return k;
+  }
+  // 부분 일치 (예: "감정 점수(1~5)")
+  for (const k of Object.keys(ALIAS)) {
+    if (ALIAS[k].some((a) => a.length >= 2 && n.indexOf(a.toLowerCase()) >= 0)) return k;
+  }
+  return null;
+}
+
+function normDate(v) {
+  const s = String(v == null ? '' : v).trim();
+  let m = /(\d{4})\s*[-./년]\s*(\d{1,2})\s*[-./월]\s*(\d{1,2})/.exec(s);
+  if (m) return `${m[1]}-${String(m[2]).padStart(2, '0')}-${String(m[3]).padStart(2, '0')}`;
+  m = /(\d{1,2})\s*월\s*(\d{1,2})\s*일/.exec(s);
+  if (m) {
+    const y = new Date().getFullYear();
+    return `${y}-${String(m[1]).padStart(2, '0')}-${String(m[2]).padStart(2, '0')}`;
+  }
+  if (/오늘/.test(s)) {
+    const d = new Date();
+    const p = (n) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+  }
+  return '';
+}
+
+function normCategory(v) {
+  const s = String(v == null ? '' : v).trim();
+  if (CATEGORIES.indexOf(s) >= 0) return s;
+  if (/교직|학교|업무|일$|수업/.test(s)) return '교직·일';
+  if (/가정|육아|아이|부부|집안/.test(s)) return '가정·육아';
+  if (/관계|친구|동료|사람/.test(s)) return '관계';
+  if (/재테크|미래|돈|투자|자산/.test(s)) return '미래·재테크';
+  if (/감정|나|자기|마음/.test(s)) return '나·감정';
+  return '기타';
+}
+
+const SCORE_WORDS = [
+  [/매우\s*무거|최악|극심|아주\s*힘/, 1],
+  [/무거|힘듦|힘들|우울|불안|지침/, 2],
+  [/보통|그럭저럭|중간/, 3],
+  [/괜찮|양호|안정/, 4],
+  [/편안|좋음|최고|평온/, 5],
+];
+
+function normScore(v) {
+  const s = String(v == null ? '' : v);
+  const m = /([1-5])(?:\s*\/\s*5)?/.exec(s);
+  if (m && /[1-5]/.test(s)) return Number(m[1]);
+  for (const [re, n] of SCORE_WORDS) if (re.test(s)) return n;
+  return 3;
+}
+
+function asText(v) {
+  if (v == null) return '';
+  if (Array.isArray(v)) return v.map((x) => String(x == null ? '' : x).trim()).filter(Boolean).join('\n');
+  if (typeof v === 'object') return JSON.stringify(v);
+  return String(v).replace(/\\n/g, '\n').trim();
+}
+
+function asList(v) {
+  if (Array.isArray(v)) return v.map((x) => String(x == null ? '' : x).trim()).filter(Boolean);
+  const s = asText(v);
+  return s.split(/[,\n·/]/).map((x) => x.replace(/^[-•\s]+/, '').trim()).filter(Boolean);
+}
+
+function stripFences(text) {
+  return String(text == null ? '' : text)
+    .replace(/^[ \t]*```[a-zA-Z0-9_-]*[ \t]*$/gm, '')
+    .replace(/```/g, '');
+}
+
+function tidy(s) {
+  return String(s || '')
+    .replace(/[ \t]+\n/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
+function oneLine(s, max) {
+  const t = String(s || '').replace(/\s+/g, ' ').trim();
+  if (!t) return '';
+  return t.length > max ? t.slice(0, max - 1).trim() + '…' : t;
+}
+
+/* 줄 머리의 번호·머리글을 찾는다. 1. / 1) / **1. …** / ### 1. … / **제목** 본문 */
+function stripMd(s) {
+  return String(s)
+    .replace(/\*\*|__|`/g, '')
+    .replace(/^[\s"'“”‘’]+|[\s"'“”‘’:：]+$/g, '')
+    .trim();
+}
+
+function headingOf(line) {
+  let l = String(line).trim();
+  if (!l) return null;
+  l = l.replace(/[\uFE0F\u20E3]/g, '');          // 1️⃣ → 1
+  l = l.replace(/^[-*•·]\s+/, '');
+
+  const hash = /^#{1,6}\s*(.+)$/.exec(l);
+  if (hash) {
+    const raw = stripMd(hash[1]);
+    const num = /^\(?(\d{1,2})\)?\s*[.)\]]?\s+/.exec(raw) || /^\(?(\d{1,2})\)?\s*[.)\]]/.exec(raw);
+    const title = num ? stripMd(raw.slice(num[0].length)) : raw;
+    if (title && title.length <= 40) return { n: num ? Number(num[1]) : 0, title, rest: '' };
+    return null;
+  }
+
+  const bold = /^\*\*(.+?)\*\*\s*(.*)$/.exec(l);
+  if (bold) {
+    const innerRaw = bold[1].trim();
+    const inner = stripMd(innerRaw).replace(/^\(?(\d{1,2})\)?\s*[.)\]]?\s*/, '').trim();
+    if (inner && inner.length <= 40 && (roleOfTitle(inner) || /^\d/.test(innerRaw))) {
+      const n = /^\(?(\d{1,2})\)?/.exec(innerRaw);
+      return { n: n ? Number(n[1]) : 0, title: inner, rest: bold[2].trim() };
+    }
+    return null;
+  }
+
+  const m = /^\(?(\d{1,2})\)?\s*[.)\]]\s*(.*)$/.exec(l) || /^(\d{1,2})\s+(.*)$/.exec(l);
+  if (!m) return null;
+  const title = stripMd(m[2]);
+  if (!title || title.length > 40 || /^\d/.test(title)) return null;
+  return { n: Number(m[1]), title, rest: '' };
+}
+
+function roleOfTitle(title) {
+  const t = String(title || '').replace(/\s+/g, '');
+  if (/조언|제안|권유|해주고|실천|해볼|다음에|다음으로|시도/.test(t)) return 'advice';
+  if (/이야기|감정|다룬|나눈|오늘/.test(t)) return 'story';
+  if (/흐름|핵심|상황|관점|바라|이해|의미/.test(t)) return 'view';
+  return null;
+}
+
+/* 1·2·3 번호 목록을 섹션으로 나눈다. [상담 내용] 같은 머리말은 pre 로 남긴다. */
+function sectionize(raw) {
+  const lines = stripFences(raw).split(/\r?\n/);
+  const pre = [];
+  const secs = [];
+  let cur = null;
+  for (const line of lines) {
+    const h = headingOf(line);
+    if (h) {
+      cur = { n: h.n, title: h.title, body: h.rest ? [h.rest] : [] };
+      secs.push(cur);
+    } else if (cur) {
+      cur.body.push(line);
+    } else {
+      pre.push(line);
+    }
+  }
+  return {
+    pre: pre.join('\n').trim(),
+    secs: secs
+      .map((s) => ({ n: s.n, title: s.title, text: tidy(s.body.join('\n')) }))
+      .filter((s) => s.text),
+  };
+}
+
+function assignRoles(secs) {
+  const out = { story: '', view: '', advice: '', extra: '' };
+  const unknown = [];
+  const join = (a, b) => (a ? a + '\n\n' + b : b);
+  for (const s of secs) {
+    const r = roleOfTitle(s.title);
+    if (!r) { unknown.push(s); continue; }
+    if (!out[r]) out[r] = s.text;
+    else out.extra = join(out.extra, s.text);
+  }
+  for (const s of unknown) {
+    const slot = ['story', 'view', 'advice'].find((k) => !out[k]);
+    if (slot) out[slot] = s.text;
+    else out.extra = join(out.extra, s.text);
+  }
+  return out;
+}
+
+function pickMood(text) {
+  const t = String(text || '');
+  let best = null;
+  for (const [label, score, re] of MOOD_WORDS) {
+    const m = re.exec(t);
+    if (m && (!best || m.index < best.index)) best = { label, score, index: m.index };
+  }
+  return best || { label: '', score: 3 };
+}
+
+/* 붙여넣은 글에서 첫 문장을 제목으로 뽑는다. */
+function deriveTitle(text) {
+  let s = String(text || '').replace(/[\uFE0F\u20E3]/g, '').replace(/<[^>]+>/g, '').trim();
+  if (!s) return '';
+  s = s.split(/\n+/).map((x) => x.trim()).find(Boolean) || '';
+  s = s.replace(/^#{1,6}\s*/, '').replace(/^[-*•·]\s+/, '').replace(/^\(?\d{1,2}\)?[.)\]]\s+/, '');
+  s = s.replace(/\*\*|__|`/g, '').replace(/^["'“”‘’]+|["'“”‘’]+$/g, '').trim();
+  const m = /^(.{2,}?[.!?。？！])(?:\s|$)/.exec(s);
+  let first = (m ? m[1] : s).replace(/[.!?。？！]+$/, '').trim();
+  if (first.length > 40) {
+    const cut = first.slice(0, 40);
+    const sp = cut.lastIndexOf(' ');
+    first = (sp >= 12 ? cut.slice(0, sp) : cut).trim() + '…';
+  }
+  return first;
+}
+
+/* 번호 목록도 항목 이름도 없는 줄글 — 마지막 문단이 조언 같으면 AI 조언으로 뺀다. */
+function proseFlat(text) {
+  const paras = String(text || '').split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
+  if (paras.length >= 2) {
+    const last = paras[paras.length - 1];
+    if (ADVICE_HINT.test(last)) {
+      return { situation: paras.slice(0, -1).join('\n\n'), aiInsight: last };
+    }
+  }
+  return { situation: String(text || '').trim(), aiInsight: '' };
+}
+
+function fromObject(o) {
+  const out = {};
+  for (const k of Object.keys(o)) {
+    const key = keyFor(k) || keyFor(Object.keys(ALIAS).find((a) => ALIAS[a].indexOf(k) >= 0) || '');
+    if (!key) continue;
+    if (key === 'aiInsight' && out.aiInsight) out.aiInsight += '\n\n' + asText(o[k]);
+    else out[key] = o[k];
+  }
+  return out;
+}
+
+function parseJsonBlock(text) {
+  const cleaned = String(text).replace(/^```[a-zA-Z]*\s*/m, '').replace(/```\s*$/m, '');
+  const tries = [cleaned];
+  const i = cleaned.indexOf('{');
+  const j = cleaned.lastIndexOf('}');
+  if (i >= 0 && j > i) tries.push(cleaned.slice(i, j + 1));
+  for (const t of tries) {
+    try {
+      const v = JSON.parse(t);
+      if (v && typeof v === 'object' && !Array.isArray(v)) return v;
+    } catch (e) { /* 다음 시도 */ }
+  }
+  return null;
+}
+
+function parseLines(text) {
+  const out = {};
+  let last = null;
+  const lines = stripFences(text).split(/\r?\n/);
+  for (const raw of lines) {
+    const line = raw.trim();
+    if (!line) continue;
+    const m = /^[-•*·]?\s*["']?([^:："']{1,16})["']?\s*[:：]\s*(.*)$/.exec(line);
+    const key = m ? keyFor(m[1]) : null;
+    if (key && m) {
+      const val = m[2].trim();
+      if (key === 'aiInsight' && out.aiInsight && val) out.aiInsight += '\n\n' + val;
+      else out[key] = val;
+      last = key;
+    } else if (last && line) {
+      // 이어지는 줄은 직전 항목에 붙인다(JSON이 아닌 줄글 형식)
+      out[last] = String(out[last] || '') + '\n' + line.replace(/^[-•*]\s*/, '');
+    }
+  }
+  return out;
+}
+
+function build(flat, hint) {
+  const get = (k) => (flat[k] == null ? '' : flat[k]);
+  const situation = asText(get('situation'));
+  const autoThought = asText(get('autoThought'));
+  const coping = asText(get('coping'));
+  const insight = asText(get('aiInsight'));
+  const userWords = asText(get('userWords'));
+  const look = [situation, hint, insight].filter(Boolean).join('\n');
+
+  const mood = pickMood(situation || String(hint || ''));
+  const scoreRaw = String(get('moodScore') == null ? '' : get('moodScore'));
+  let moodScore = 3;
+  if (/[1-5]/.test(scoreRaw)) moodScore = normScore(scoreRaw);
+  else if (asText(get('moodLabel'))) moodScore = normScore(get('moodLabel'));
+  else if (mood.label) moodScore = mood.score;
+
+  const title = (asText(get('title')) || deriveTitle(situation || String(hint || '') || insight)).slice(0, 80);
+  const summary = asText(get('summary')) || oneLine(situation || insight, 120);
+
+  let patterns = asList(get('patterns'));
+  if (!patterns.length) patterns = DEFAULT_PATTERNS.filter((p) => look.indexOf(p) >= 0);
+
+  if (!title && !situation && !autoThought && !coping && !insight && !userWords) {
+    throw new Error('읽을 수 있는 항목이 없어요. 제미나이가 정리해 준 글을 그대로 붙여넣어 주세요.');
+  }
+
+  return {
+    date: normDate(get('date')) || today(),
+    category: normCategory(get('category')),
+    moodScore,
+    moodLabel: (asText(get('moodLabel')) || mood.label).slice(0, 24),
+    title,
+    situation,
+    autoThought,
+    coping,
+    summary,
+    userWords,
+    aiInsight: insight,
+    patterns: patterns.slice(0, 8),
+    source: counselorKey(get('source') || 'gemini'),
+  };
+}
+
+/** 붙여넣은 제미나이 답을 기록 필드로 바꾼다. 못 읽으면 throw. */
+function parseGemini(text) {
+  const raw = String(text == null ? '' : text).trim();
+  if (!raw) throw new Error('붙여넣은 내용이 없어요');
+
+  const obj = parseJsonBlock(stripFences(raw));
+  if (obj) return build(fromObject(obj), stripFences(raw));
+
+  const { pre, secs } = sectionize(raw);
+  const flat = parseLines(pre);
+
+  if (secs.length) {
+    const roles = assignRoles(secs);
+    const hasRoles = roles.story || roles.view || roles.advice || roles.extra;
+    if (hasRoles || Object.keys(flat).length) {
+      if (!flat.situation && roles.story) flat.situation = roles.story;
+      const extra = [roles.view, roles.advice, roles.extra].filter(Boolean).join('\n\n');
+      if (extra) flat.aiInsight = [asText(flat.aiInsight), extra].filter(Boolean).join('\n\n');
+      const hint = roles.story || pre || roles.view || roles.advice || stripFences(raw);
+      return build(flat, hint);
+    }
+  }
+
+  if (Object.keys(flat).length) return build(flat, stripFences(raw));
+  return build(proseFlat(stripFences(raw)), stripFences(raw));
+}
+
+  return { GEMINI_PROMPT, parseGemini };
+})();
+
+const { GEMINI_PROMPT, parseGemini } = gemini;
+
+/* ===== js/app.js ===== */
+(function () {
+/* 마음기록 — 화면과 동작 */
+
+const $ = (sel, root = document) => root.querySelector(sel);
+const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+const VIEW = $('#view');
+const OVERLAY = $('#overlayRoot');
+const TOAST = $('#toast');
+const SYNCBAR = $('#syncbar');
+const FAB = $('#btnAdd');
+const FILE_INPUT = $('#jsonInput');
+
+const MOOD_COLOR = ['#d64570', '#c07516', '#98a2b3', '#3fbf8f', '#3182f6'];
+
+/* 실행할 해결책 제안 — 생각 습관별 */
+const ACTION_FOR = {
+  '과도한 책임감': "다음 기록에서는 '내가 책임질 수 있는 범위'와 '내 몫이 아닌 것'을 한 줄씩 나눠 적어 보세요.",
+  '흑백논리': "결론을 내리기 전에 '0도 100도 아닌 중간 지점'을 하나 적어 보세요.",
+  '최악 상상': "최악의 경우와 실제로 일어난 일을 나란히 적고, 둘의 차이를 확인하세요.",
+  '타인 기준': "그 판단이 '내 기준'인지 '누가 볼 기준'인지에 표시를 해 보세요.",
+  '자기비난': "'그때 내가 실제로 할 수 있었던 선택'을 한 가지 적어 보세요.",
+  '확증편향': "그 생각을 뒷받침하는 근거와 반대 근거를 한 줄씩 적어 보세요.",
+  '당연시하기': "'당연히 그래야 한다'를 '그랬으면 좋겠다'로 바꿔 적어 보세요.",
+  '감정을 사실로': "'나는 ~라고 느꼈다'와 '실제로 ~였다'를 구분해 적어 보세요.",
+  '일반화': "'항상·절대·많이' 대신 실제로 있었던 일 한 건만 적어 보세요.",
+};
+const DEFAULT_ACTION = "다음 기록에서는 그 생각이 사실인지 뒷받침하는 근거와 반대 근거를 한 줄씩 적어 보세요.";
+
+const EMOTION_SUGGEST = ['불안', '서운함', '분노', '지침', '죄책감', '무기력', '안도', '뿌듯함'];
+
+const state = {
+  records: [],
+  summaries: [],
+  tab: 'home',
+  query: '',
+  category: '전체',
+  counselor: '전체',
+  sheetUrl: null,
+  sync: { loading: false, error: '', at: '', save: '' },
+  lastUnconfirmed: null,   /* 시트에서 확인하지 못한 마지막 저장 — 「재시도」로 다시 올립니다 */
+  pulling: false,
+  lastPullAt: 0,
+  editingId: null,
+};
+
+/* ── 유틸 ─────────────────────────────────── */
+
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => (
+  { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+));
+
+function dateLabel(d) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(d || ''));
+  if (!m) return String(d || '');
+  const dt = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  const w = ['일', '월', '화', '수', '목', '금', '토'][dt.getDay()];
+  return `${Number(m[2])}월 ${Number(m[3])}일 (${w})`;
+}
+
+function dateShort(d) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(d || ''));
+  return m ? `${Number(m[2])}/${Number(m[3])}` : '';
+}
+
+function moodName(score) {
+  const m = store.MOODS.find((x) => x.score === score);
+  return m ? m.label : '';
+}
+
+function toast(msg, ms) {
+  TOAST.textContent = msg;
+  TOAST.classList.add('is-on');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => TOAST.classList.remove('is-on'), ms || 2300);
+}
+
+function activeRecords() {
+  return state.records.filter((r) => !r.deleted);
+}
+
+/* 지금 고른 상담가의 기록만. '전체'는 종합. */
+function scopedRecords() {
+  const all = activeRecords();
+  return state.counselor === '전체' ? all : all.filter((r) => r.source === state.counselor);
+}
+
+/* 상담가 전환 세그먼트 — 희희파워·모봉·꿈동감동·제미나이 (+직접기록) + 종합 */
+function segHtml() {
+  const has = (k) => activeRecords().some((r) => r.source === k);
+  const items = store.COUNSELORS
+    .filter((c) => c.key !== 'app' || has('app'))
+    .map((c) => ({ key: c.key, label: c.label }));
+  items.push({ key: '전체', label: '종합' });
+  return `<div class="seg" role="tablist" aria-label="상담가 선택">${items.map((x) => `
+    <button class="seg__btn${state.counselor === x.key ? ' is-on' : ''}" type="button" role="tab" aria-selected="${state.counselor === x.key}" data-action="counselor" data-who="${esc(x.key)}">${esc(x.label)}</button>`).join('')}</div>`;
+}
+
+function byId(id) {
+  return state.records.find((r) => r.id === id) || null;
+}
+
+function countMap(list) {
+  const map = new Map();
+  for (const k of list) {
+    const v = String(k || '').trim();
+    if (!v) continue;
+    map.set(v, (map.get(v) || 0) + 1);
+  }
+  return map;
+}
+
+function topPatterns(recs, limit) {
+  const arr = [];
+  for (const r of recs) for (const p of (r.patterns || [])) arr.push(p);
+  const map = countMap(arr);
+  return Array.from(map.entries())
+    .map(([name, count]) => ({ name, count }))
+    .sort((a, b) => b.count - a.count || (a.name < b.name ? -1 : 1))
+    .slice(0, limit || 6);
+}
+
+function categoryShare(recs) {
+  const map = countMap(recs.map((r) => r.category));
+  const total = recs.length || 1;
+  return store.CATEGORIES.map((c) => ({
+    name: c,
+    count: map.get(c) || 0,
+    pct: Math.round(((map.get(c) || 0) / total) * 100),
+  })).filter((x) => x.count > 0).sort((a, b) => b.count - a.count);
+}
+
+function avgMood(recs) {
+  if (!recs.length) return 0;
+  return recs.reduce((s, r) => s + (Number(r.moodScore) || 3), 0) / recs.length;
+}
+
+function filteredRecords() {
+  const q = state.query.trim().toLowerCase();
+  return activeRecords().filter((r) => {
+    if (state.category !== '전체' && r.category !== state.category) return false;
+    if (state.counselor !== '전체' && r.source !== state.counselor) return false;
+    if (!q) return true;
+    const hay = [
+      r.title, r.summary, r.situation, r.autoThought, r.coping,
+      r.userWords, r.aiInsight, r.moodLabel, r.category, (r.patterns || []).join(' '),
+    ].join(' ').toLowerCase();
+    return hay.indexOf(q) >= 0;
+  });
+}
+
+/* ── 그리기 ───────────────────────────────── */
+
+function render() {
+  if (state.tab === 'analysis') VIEW.innerHTML = viewAnalysis();
+  else if (state.tab === 'settings') VIEW.innerHTML = viewSettings();
+  else VIEW.innerHTML = viewHome();
+
+  FAB.hidden = state.tab !== 'home';
+  $$('.tabbar__btn').forEach((b) => b.classList.toggle('is-on', b.dataset.tab === state.tab));
+  $('#btnSettings').classList.toggle('is-on', state.tab === 'settings');
+  updateSyncbar();
+}
+
+function updateSyncbar() {
+  if (!state.sheetUrl) { SYNCBAR.hidden = true; return; }
+  SYNCBAR.hidden = false;
+  SYNCBAR.classList.toggle('is-error', !!state.sync.error || state.sync.save === 'local');
+  SYNCBAR.classList.toggle('is-loading', !!state.sync.loading || state.sync.save === 'sending');
+  let text;
+  if (state.sync.loading) text = '비공개 시트에서 불러오는 중…';
+  else if (state.sync.save === 'sending') text = '시트에 저장하는 중…';
+  else if (state.sync.error) text = '시트 연결 확인 필요 · ' + state.sync.error;
+  else if (state.sync.save === 'confirmed') text = '시트 저장 확인됨 · ' + (state.sync.at || '방금');
+  else if (state.sync.save === 'local') text = '기기에만 저장됨 · 시트 저장 확인 안 됨(재시도)';
+  else text = '비공개 시트 연결됨 · 마지막 동기화 ' + (state.sync.at || '방금');
+  SYNCBAR.innerHTML = `<span class="syncbar__dot"></span><span>${esc(text)}</span>` +
+    (state.sync.save === 'local'
+      ? '<button type="button" id="syncRetry" style="margin-left:auto;flex:none;border:1px solid currentColor;background:none;border-radius:999px;padding:2px 10px;font:inherit;font-size:11px;font-weight:800;color:inherit;cursor:pointer">재시도</button>'
+      : '');
+  const rb = $('#syncRetry');
+  if (rb) rb.onclick = retrySheetSave;
+}
+
+/** 시트에 보낸 기록이 실제로 반영됐는지 확인합니다.
+ *  no-cors POST는 성공·실패를 알려 주지 않으므로 action=load로 같은 id의 updatedAt을 대조합니다. */
+async function verifyRowSaved(rec) {
+  if (!state.sheetUrl || !rec) return false;
+  for (let i = 0; i < 2; i++) {
+    try {
+      const res = await sheet.pullSheet(state.sheetUrl);
+      const hit = (res.records || []).find((r) => r.id === rec.id);
+      if (hit && !hit.deleted && String(hit.updatedAt || '') >= String(rec.updatedAt || '')) return true;
+    } catch (e) { /* 아직 반영 전이거나 일시 오류 — 잠시 뒤 한 번 더 */ }
+    await new Promise((r) => setTimeout(r, i ? 1500 : 600));
+  }
+  return false;
+}
+
+function retrySheetSave() {
+  const rec = state.lastUnconfirmed;
+  if (!rec || !state.sheetUrl) return;
+  state.sync.save = 'sending';
+  updateSyncbar();
+  sheet.pushRows(state.sheetUrl, [rec], 'upsert')
+    .then(async () => {
+      const ok = await verifyRowSaved(rec);
+      if (ok) {
+        state.lastUnconfirmed = null;
+        sheet.markSynced();
+        state.sync.at = sheet.getLastSync();
+        state.sync.save = 'confirmed';
+        toast('비공개 시트에 저장을 확인했어요');
+      } else {
+        state.sync.save = 'local';
+        toast('아직 시트에서 확인되지 않았어요 · 잠시 뒤 다시 시도해 주세요', 3200);
+      }
+      updateSyncbar();
+    })
+    .catch(() => {
+      state.sync.save = 'local';
+      toast('시트로 보내지 못했어요 · 기기에만 저장됨', 3200);
+      updateSyncbar();
+    });
+}
+
+/* ── 홈 ──────────────────────────────────── */
+
+function viewHome() {
+  const recs = scopedRecords();
+  const list = filteredRecords();
+  const avg = avgMood(recs);
+  const emotion = (() => {
+    const m = countMap(recs.map((r) => r.moodLabel));
+    if (m.size) {
+      const [name] = Array.from(m.entries()).sort((a, b) => b[1] - a[1])[0];
+      return { value: name, kind: '가장 잦은 감정' };
+    }
+    const c = countMap(recs.map((r) => r.category));
+    if (c.size) {
+      const [name] = Array.from(c.entries()).sort((a, b) => b[1] - a[1])[0];
+      return { value: name, kind: '가장 잦은 주제' };
+    }
+    return { value: '—', kind: '가장 잦은 감정' };
+  })();
+
+  const cats = ['전체'].concat(store.CATEGORIES);
+  const chips = cats.map((c) => (
+    `<button class="chip${state.category === c ? ' is-on' : ''}" type="button" data-action="cat-filter" data-cat="${esc(c)}">${esc(c)}</button>`
+  )).join('');
+  const whoLabel = state.counselor === '전체' ? '' : store.counselorLabel(state.counselor);
+
+  const body = list.length
+    ? `<div class="timeline">${list.slice(0, 100).map(entryCard).join('')}</div>`
+    : (recs.length
+      ? `<div class="card empty">
+           <div class="empty__art"><svg viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="6.4" stroke="currentColor" stroke-width="1.9"/><path d="m16 16 4 4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></div>
+           <h3>찾는 기록이 없어요</h3>
+           <p>검색어나 카테고리를 바꿔 보세요.</p>
+         </div>`
+      : `<div class="card empty">
+           <div class="empty__art"><svg viewBox="0 0 24 24" fill="none"><path d="M12 20.2c-.3 0-.6-.1-.9-.3C6.5 16.5 3.2 13.5 3.2 9.7c0-2.6 2-4.7 4.6-4.7 1.7 0 3.2.9 4.2 2.4 1-1.5 2.5-2.4 4.2-2.4 2.6 0 4.6 2.1 4.6 4.7 0 3.8-3.3 6.8-7.9 10.2-.3.2-.6.3-.9.3Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></div>
+           <h3>${whoLabel ? esc(whoLabel) + ' 기록이 아직 없어요' : '첫 기록을 남겨 보세요'}</h3>
+           <p>${whoLabel ? '이 상담가와의 기록이 쌓이면 여기에 모입니다.<br>상담가를 바꾸거나 직접 한 줄 남겨 보세요.' : '희희파워에게 고민을 이야기하면 자동으로 쌓이고,<br>여기서 직접 한 줄만 남겨도 됩니다.'}</p>
+           <button class="btn btn--primary btn--sm" type="button" data-action="add">직접 기록</button>
+         </div>`);
+
+  const pin = avg ? `style="left:${Math.max(0, Math.min(100, ((avg - 1) / 4) * 100))}%"` : 'style="left:50%;opacity:.35"';
+
+  return `
+  ${segHtml()}
+
+  <section class="hero card">
+    <div class="hero__eyebrow">${whoLabel ? esc(whoLabel) + ' 기록' : '지금까지 쌓인 마음'}</div>
+    <div class="hero__stats">
+      <div class="hero__stat"><b>${recs.length}<small>건</small></b><span>기록</span></div>
+      <div class="hero__divider"></div>
+      <div class="hero__stat"><b>${avg ? avg.toFixed(1) : '—'}<small>/5</small></b><span>평균 감정 온도</span></div>
+      <div class="hero__divider"></div>
+      <div class="hero__stat"><em>${esc(emotion.value)}</em><span>${emotion.kind}</span></div>
+    </div>
+    <div class="tempbar">
+      <div class="tempbar__track"></div>
+      <div class="tempbar__mask"><span class="tempbar__pin" ${pin}></span></div>
+      <div class="tempbar__labels"><span>힘듦</span><span>보통</span><span>편안함</span></div>
+    </div>
+  </section>
+
+  <div class="search${state.query ? ' has-value' : ''}" id="searchWrap">
+    <svg class="search__icon" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="6.4" stroke="currentColor" stroke-width="1.9"/><path d="m16 16 4 4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+    <input type="search" id="qInput" placeholder="상황·생각·패턴 검색" value="${esc(state.query)}" autocomplete="off">
+    <button class="search__clear" type="button" data-action="clear-query" aria-label="검색어 지우기"><svg viewBox="0 0 24 24" fill="none"><path d="m7 7 10 10M17 7 7 17" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+  </div>
+
+  <div class="chips">${chips}</div>
+
+  <button class="quickrow" type="button" data-action="gemini-open">
+    <span class="quickrow__ico">🤖</span>
+    <span class="quickrow__text"><b>제미나이 상담 가져오기</b><i>붙여넣으면 항목이 자동으로 채워집니다</i></span>
+    <svg viewBox="0 0 24 24" fill="none"><path d="m9 6 6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </button>
+
+  ${body}`;
+}
+
+function whoBadge(source) {
+  const k = store.counselorKey(source);
+  return `<span class="who who--${k}">${esc(store.counselorLabel(k))}</span>`;
+}
+
+function entryCard(r) {
+  const tags = (r.patterns || []).slice(0, 2)
+    .map((p) => `<span class="tag tag--warn">${esc(p)}</span>`).join('');
+  const hasAI = !!r.aiInsight;
+  return `
+  <button class="entry" type="button" data-action="open" data-id="${esc(r.id)}">
+    <div class="entry__top">
+      ${whoBadge(r.source)}
+      <span class="entry__date">${dateLabel(r.date)}</span>
+      <span class="entry__cat">${esc(r.category)}</span>
+    </div>
+    <div class="entry__title">${esc(r.title)}</div>
+    <div class="entry__sum">${esc(r.summary || r.autoThought || r.situation || r.userWords)}</div>
+    <div class="entry__foot">
+      <span class="badge m${r.moodScore}"><i class="badge__dot"></i>${esc(r.moodLabel || moodName(r.moodScore))}</span>
+      ${tags}
+      ${hasAI ? '<span class="tag">분석 완료</span>' : ''}
+    </div>
+  </button>`;
+}
+
+/* ── 분석 ────────────────────────────────── */
+
+function catMoodRows(recs) {
+  return store.CATEGORIES.map((c) => {
+    const list = recs.filter((r) => r.category === c);
+    return { name: c, count: list.length, avg: list.length ? avgMood(list) : 0 };
+  });
+}
+
+function weekdayRows(recs) {
+  const days = ['월', '화', '수', '목', '금', '토', '일'];
+  const buckets = days.map(() => []);
+  for (const r of recs) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(r.date || ''));
+    if (!m) continue;
+    const dt = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+    buckets[(dt.getDay() + 6) % 7].push(Number(r.moodScore) || 3);
+  }
+  return days.map((d, i) => ({
+    day: d,
+    count: buckets[i].length,
+    avg: buckets[i].length ? buckets[i].reduce((a, b) => a + b, 0) / buckets[i].length : 0,
+  }));
+}
+
+/* 대처를 적은 기록 중 감정이 괜찮았던(3 이상) 기록을 최근 순으로. */
+function recoveryTips(recs, limit) {
+  const withCoping = recs.filter((r) => String(r.coping || '').trim());
+  const strong = withCoping.filter((r) => (Number(r.moodScore) || 3) >= 3);
+  return (strong.length ? strong : withCoping)
+    .slice()
+    .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : (String(a.createdAt || '') < String(b.createdAt || '') ? 1 : -1)))
+    .slice(0, limit || 5);
+}
+
+function excerpt(s, max) {
+  const t = String(s || '').replace(/\s+/g, ' ').trim();
+  return t.length > max ? t.slice(0, max - 1).trim() + '…' : t;
+}
+
+/* ── 상담가 리포트 · 합동 회의 ────────────── */
+
+function summaryFor(key) {
+  return state.summaries.find((s) => s.counselor === key) || null;
+}
+
+function meetingCard(summary) {
+  const m = (summary && summary.meeting) || null;
+  const base = [
+    { key: 'heehi', label: '희희파워', style: 'CBT' },
+    { key: 'mobong', label: '모봉', style: '해결중심' },
+    { key: 'kkum', label: '꿈동감동', style: '수용전념' },
+  ];
+  const members = base.map((b) => {
+    const hit = m && (m.members || []).find((x) => x.key === b.key);
+    return { key: b.key, label: b.label, style: b.style, point: hit ? hit.point : '' };
+  });
+  const headline = m && m.headline ? m.headline : '';
+  const strategy = (m && m.strategy) || [];
+  return `
+  <section class="card meeting">
+    <div class="meeting__head">
+      <span class="meeting__title">🤝 상담가 합동 회의 결과</span>
+      <span class="meeting__period">${summary && summary.periodLabel ? esc(summary.periodLabel) : '세 상담가의 시선'}</span>
+    </div>
+    <p class="meeting__lead${headline ? '' : ' is-muted'}">${headline ? esc(headline) : '아직 합동 회의 기록이 없습니다. 희희파워(CBT)·모봉(해결중심)·꿈동감동(수용전념) 세 상담가의 소견이 비공개 시트의 분석요약에 쌓이면, 여기에 회의 결론이 정리됩니다.'}</p>
+    <div class="meeting__grid">
+      ${members.map((x) => `
+      <div class="meeting__member mp--${x.key}">
+        <div class="meeting__who"><span class="who who--${x.key}">${esc(x.label)}</span><em>${esc(x.style)}</em></div>
+        <p class="${x.point ? '' : 'is-muted'}">${x.point ? esc(x.point) : '소견 대기 중'}</p>
+      </div>`).join('')}
+    </div>
+    ${strategy.length
+      ? `<div class="report__action"><b>공동 실행 전략</b>${strategy.map((s) => `<p>· ${esc(s)}</p>`).join('')}</div>`
+      : '<p class="field__hint" style="margin-top:12px">공동 실행 전략은 세 상담가의 회의가 끝나면 이 자리에 정리됩니다.</p>'}
+  </section>`;
+}
+
+function counselorCard(c) {
+  const list = activeRecords().filter((r) => r.source === c.key);
+  return `
+  <section class="card counsel">
+    <div class="counsel__top">
+      <span class="who who--${c.key}">${esc(c.label)}</span>
+      <em class="counsel__style">${esc(c.style)}</em>
+      <span class="counsel__count">${list.length}건 · 평균 ${list.length ? avgMood(list).toFixed(1) : '—'}</span>
+    </div>
+    <p class="counsel__desc">${esc(c.desc)}</p>
+  </section>`;
+}
+
+function viewAnalysis() {
+  const all = activeRecords().slice().sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : (a.createdAt < b.createdAt ? -1 : 1)));
+  const seg = segHtml();
+  const who = state.counselor;
+  const totalSummary = summaryFor('전체');
+
+  if (!all.length) {
+    return `
+    ${seg}
+    <div class="card empty" style="margin-top:8px">
+      <div class="empty__art"><svg viewBox="0 0 24 24" fill="none"><path d="M4.5 18.5V13m5-2.5V18.5m5-4.5v4.5m5-10v10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></div>
+      <h3>분석할 기록이 아직 없어요</h3>
+      <p>기록이 쌓이면 감정 온도 추이와<br>요일 흐름, 효과 있었던 대처법이 보입니다.</p>
+      <button class="btn btn--primary btn--sm" type="button" data-action="add">첫 기록 남기기</button>
+    </div>`;
+  }
+
+  const recs = who === '전체' ? all : all.filter((r) => r.source === who);
+  const info = who === '전체' ? null : store.COUNSELORS.find((c) => c.key === who);
+
+  if (!recs.length) {
+    return `
+    ${seg}
+    <div class="card empty" style="margin-top:8px">
+      <div class="empty__art"><svg viewBox="0 0 24 24" fill="none"><path d="M4.5 18.5V13m5-2.5V18.5m5-4.5v4.5m5-10v10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></div>
+      <h3>${esc(info ? info.label : '')} 기록이 아직 없어요</h3>
+      <p>이 상담가와의 기록이 쌓이면 감정 온도와 패턴이 보입니다.</p>
+      <button class="btn btn--primary btn--sm" type="button" data-action="counselor" data-who="전체">종합으로 보기</button>
+    </div>`;
+  }
+
+  const avg = avgMood(recs);
+  const patterns = topPatterns(recs, 6);
+  const share = categoryShare(recs);
+  const filterSummary = who === '전체' ? totalSummary : summaryFor(who);
+
+  const byWho = store.COUNSELORS.map((c) => {
+    const list = all.filter((r) => r.source === c.key);
+    return { key: c.key, label: c.label, count: list.length, avg: avgMood(list) };
+  }).filter((x) => x.count > 0);
+  const rowsWho = byWho.length ? byWho : store.COUNSELORS.map((c) => ({ key: c.key, label: c.label, count: 0, avg: 0 }));
+  const maxWho = Math.max(1, ...rowsWho.map((x) => x.count));
+  const whoRows = rowsWho.map((x) => `
+    <div class="whorow whorow--${x.key}">
+      <span class="who who--${x.key}">${esc(x.label)}</span>
+      <span class="whorow__bar"><i style="width:${Math.round((x.count / maxWho) * 100)}%"></i></span>
+      <span class="whorow__num">${x.count}건</span>
+      <span class="whorow__avg">${x.count ? x.avg.toFixed(1) : '—'}</span>
+    </div>`).join('');
+
+  const maxPattern = patterns.length ? patterns[0].count : 1;
+  const rankRows = patterns.map((p, i) => `
+    <div class="rank__row">
+      <div class="rank__name"><span class="rank__idx">${i + 1}</span>${esc(p.name)}</div>
+      <div class="rank__count">${p.count}회</div>
+      <div class="rank__bar"><i class="${i === 0 ? '' : i === 1 ? 'warm' : 'mint'}" style="width:${Math.round((p.count / maxPattern) * 100)}%"></i></div>
+    </div>`).join('');
+
+  const shareRows = share.map((c) => `
+    <div class="share__row">
+      <span class="share__name">${esc(c.name)}</span>
+      <span class="share__bar"><i style="width:${c.pct}%"></i></span>
+      <span class="share__pct">${c.pct}%</span>
+    </div>`).join('');
+
+  const catRows = catMoodRows(recs);
+  const catCounted = catRows.filter((x) => x.count);
+  const catLow = catCounted.slice().sort((a, b) => a.avg - b.avg)[0] || null;
+  const catHtml = catRows.map((x) => `
+    <div class="catmood__row${x.count ? '' : ' is-empty'}${catLow && x.name === catLow.name ? ' is-low' : ''}">
+      <span class="catmood__name">${esc(x.name)}</span>
+      <span class="catmood__bar"><i class="m${x.count ? Math.max(1, Math.round(x.avg)) : 3}" style="width:${x.count ? Math.max(6, Math.round((x.avg / 5) * 100)) : 0}%"></i></span>
+      <span class="catmood__num">${x.count ? x.avg.toFixed(1) : '—'}</span>
+      <span class="catmood__cnt">${x.count}건</span>
+    </div>`).join('');
+
+  const weekRows = weekdayRows(recs);
+  const weekCounted = weekRows.filter((x) => x.count);
+  const weekLow = weekCounted.slice().sort((a, b) => a.avg - b.avg)[0] || null;
+  const weekHtml = weekRows.map((x) => `
+    <div class="week__col${x.count ? '' : ' is-empty'}">
+      <span class="week__val">${x.count ? x.avg.toFixed(1) : ''}</span>
+      <span class="week__track"><i class="m${x.count ? Math.max(1, Math.round(x.avg)) : 3}" style="height:${x.count ? Math.max(8, Math.round((x.avg / 5) * 100)) : 0}%"></i></span>
+      <span class="week__day">${x.day}</span>
+      <span class="week__cnt">${x.count || ''}</span>
+    </div>`).join('');
+
+  const tips = recoveryTips(recs, 5);
+  const tipHtml = tips.map((r) => `
+    <button class="tip" type="button" data-action="open" data-id="${esc(r.id)}">
+      <div class="tip__top">
+        <span class="badge m${r.moodScore}"><i class="badge__dot"></i>${esc(r.moodLabel || moodName(r.moodScore))}</span>
+        <span class="tip__date">${dateLabel(r.date)}</span>
+      </div>
+      <div class="tip__title">${esc(r.title)}</div>
+      <div class="tip__body">${esc(excerpt(r.coping, 92))}</div>
+    </button>`).join('');
+
+  const statsHtml = `
+  <div class="section-title"><h2>감정 온도 추이</h2><span>${'최근 ' + Math.min(recs.length, 14) + '건 · 평균 ' + avg.toFixed(1)}</span></div>
+  <section class="card">${moodChart(recs)}</section>
+
+  <div class="section-title"><h2>영역별 감정 온도</h2><span>${catLow ? '가장 낮은 곳 · ' + esc(catLow.name) : '기록 없음'}</span></div>
+  <section class="card">
+    <div class="catmood">${catHtml}</div>
+    <p class="field__hint" style="margin-top:12px">막대는 1~5 평균 감정 온도, 오른쪽은 기록 건수입니다.</p>
+  </section>
+
+  <div class="section-title"><h2>요일별 감정 흐름</h2><span>${weekLow ? weekLow.day + '요일이 가장 낮음' : '기록 없음'}</span></div>
+  <section class="card">
+    <div class="week">${weekHtml}</div>
+    <p class="field__hint" style="margin-top:10px">기둥 높이는 그 요일의 평균 감정 온도, 아래 숫자는 기록 건수입니다.</p>
+  </section>
+
+  <div class="section-title"><h2>효과 있었던 대처법</h2><span>${tips.length ? '최근 ' + tips.length + '개' : '아직 없음'}</span></div>
+  <section class="card">
+    ${tips.length ? `<div class="tips">${tipHtml}</div>`
+      : '<p class="privacy">대처를 적은 기록이 쌓이면, 실제로 도움이 된 방법을 여기 모아 보여 드립니다.</p>'}
+  </section>
+
+  <div class="section-title"><h2>반복되는 생각 습관</h2><span>${patterns.length ? '자주 나온 순서' : '아직 없음'}</span></div>
+  <section class="card">
+    ${patterns.length ? `<div class="rank">${rankRows}</div>`
+      : '<p class="privacy">기록의 ‘반복되는 생각 습관’에 태그를 붙이면<br>여기에 순위로 쌓입니다.</p>'}
+  </section>
+
+  <div class="section-title"><h2>상담 주제 비중</h2><span>전체 ${recs.length}건</span></div>
+  <section class="card">${shareRows ? `<div class="share">${shareRows}</div>` : '<p class="privacy">아직 분류가 없어요.</p>'}</section>`;
+
+  if (who === '전체') {
+    return `
+  ${seg}
+  ${meetingCard(totalSummary)}
+
+  <div class="section-title"><h2>상담가별 기록</h2><span>전체 ${all.length}건</span></div>
+  <section class="card">
+    <div class="wholist">${whoRows}</div>
+    <p class="field__hint" style="margin-top:12px">막대는 기록 건수, 오른쪽 숫자는 평균 감정 온도입니다. 기록이 없는 상담가는 숨겼습니다.</p>
+  </section>
+
+  <div class="section-title"><h2>AI 마음 리포트</h2><span>${totalSummary ? esc(totalSummary.periodLabel || '최근 요약') : '종합 자동 요약'}</span></div>
+  ${reportCard(all, totalSummary, true)}
+  ${statsHtml}`;
+  }
+
+  return `
+  ${seg}
+  ${counselorCard(info)}
+
+  <div class="section-title"><h2>AI 마음 리포트</h2><span>${filterSummary ? esc(filterSummary.periodLabel || '최근 요약') : esc(info.label) + ' 자동 요약'}</span></div>
+  ${reportCard(recs, filterSummary, true)}
+  ${statsHtml}`;
+}
+
+function moodChart(recs) {
+  const pts = recs.slice(-14);
+  const W = 320, H = 176, L = 26, R = 12, T = 16, B = 30;
+  const innerW = W - L - R, innerH = H - T - B;
+  const ys = (s) => T + ((5 - s) / 4) * innerH;
+  const n = pts.length;
+  const xs = n === 1 ? [L + innerW / 2] : pts.map((_, i) => L + (innerW * i) / (n - 1));
+
+  let grid = '';
+  for (let s = 1; s <= 5; s++) {
+    const y = ys(s);
+    grid += `<line class="chart__grid" x1="${L}" y1="${y.toFixed(1)}" x2="${W - R}" y2="${y.toFixed(1)}"/>`;
+    grid += `<text class="chart__ylegend" x="${L - 7}" y="${(y + 3).toFixed(1)}" text-anchor="end">${s}</text>`;
+  }
+
+  const line = pts.map((r, i) => `${i ? 'L' : 'M'}${xs[i].toFixed(1)},${ys(r.moodScore).toFixed(1)}`).join(' ');
+  const area = n > 1
+    ? `${line} L${xs[n - 1].toFixed(1)},${ys(1).toFixed(1)} L${xs[0].toFixed(1)},${ys(1).toFixed(1)} Z`
+    : '';
+  const dots = pts.map((r, i) => (
+    `<circle class="chart__dot" cx="${xs[i].toFixed(1)}" cy="${ys(r.moodScore).toFixed(1)}" r="${n > 10 ? 3.2 : 4}" fill="${MOOD_COLOR[r.moodScore - 1]}"><title>${esc(dateLabel(r.date))} · ${esc(r.moodLabel || moodName(r.moodScore))} (${r.moodScore}/5)</title></circle>`
+  )).join('');
+
+  const idx = n === 1 ? [0] : Array.from(new Set([0, Math.floor((n - 1) / 2), n - 1].filter((v, i, a) => a.indexOf(v) === i && (n > 3 || v === 0 || v === n - 1))));
+  const labels = idx.map((i) => (
+    `<text class="chart__label" x="${xs[i].toFixed(1)}" y="${H - 8}" text-anchor="${i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle'}">${dateShort(pts[i].date)}</text>`
+  )).join('');
+
+  return `
+  <svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="감정 온도 추이 그래프">
+    <defs>
+      <linearGradient id="moodGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#3182f6" stop-opacity=".18"/>
+        <stop offset="100%" stop-color="#3182f6" stop-opacity="0"/>
+      </linearGradient>
+    </defs>
+    ${grid}
+    ${area ? `<path class="chart__area" d="${area}"/>` : ''}
+    ${n > 1 ? `<path class="chart__line" d="${line}"/>` : ''}
+    ${dots}
+    ${labels}
+  </svg>`;
+}
+
+function reportCard(recs, summary, hero) {
+  let overall = '';
+  let patterns = [];
+  let action = '';
+  let period = '';
+
+  const usable = summary && (summary.overallSummary || summary.encouragement || (summary.topPatterns && summary.topPatterns.length))
+    ? summary : null;
+
+  if (usable) {
+    period = usable.periodLabel || '';
+    overall = usable.overallSummary;
+    patterns = usable.topPatterns || [];
+    action = usable.encouragement;
+  } else {
+    const avg = avgMood(recs);
+    const tops = topPatterns(recs, 3);
+    const share = categoryShare(recs);
+    const p1 = tops.length ? tops[0].name : '';
+    patterns = tops.map((t) => t.name);
+    const lines = [];
+    lines.push(`최근 ${recs.length}건의 기록을 보면 평균 감정 온도는 ${avg.toFixed(1)}/5입니다. 가장 많이 다룬 주제는 '${share.length ? share[0].name : '미분류'}'입니다.`);
+    if (p1) {
+      lines.push(`가장 자주 반복된 생각 습관은 '${p1}'입니다. 같은 상황에서 같은 결론으로 빠지는 경로가 있다는 뜻이니, 그 지점을 먼저 의심해 보세요.`);
+    } else {
+      lines.push('아직 생각 습관 태그가 적습니다. 기록마다 ‘반복되는 생각 습관’을 하나씩 붙이면 패턴이 또렷해집니다.');
+    }
+    if (avg <= 2) lines.push('감정 온도가 낮은 구간이 이어지고 있습니다. 지금 필요한 건 위로보다 부담을 줄이는 구체적인 조정입니다.');
+    else if (avg >= 4) lines.push('감정 온도가 안정적입니다. 지금의 대처 방식을 그대로 유지해도 좋습니다.');
+    overall = lines.join('\n\n');
+    action = p1 && ACTION_FOR[p1] ? ACTION_FOR[p1] : DEFAULT_ACTION;
+  }
+
+  const tagHtml = patterns.length
+    ? `<div class="report__tags">${patterns.map((p) => `<span class="tag tag--warn">${esc(p)}</span>`).join('')}</div>`
+    : '';
+
+  const paragraphs = String(overall || '').split(/\n{2,}/).filter(Boolean)
+    .map((p) => `<p class="report__body">${esc(p)}</p>`).join('');
+
+  return `
+  <section class="card${hero ? ' report--hero' : ''}">
+    <div class="report__head">
+      <span class="report__kind">${usable ? 'AI 분석' : '자동 요약'}</span>
+      ${period ? `<span class="report__period">${esc(period)}</span>` : '<span class="report__period">기록에서 계산</span>'}
+    </div>
+    ${paragraphs || '<p class="report__body">요약이 아직 없습니다.</p>'}
+    ${tagHtml}
+    ${action ? `<div class="report__action"><b>실행할 것</b><p>${esc(action)}</p></div>` : ''}
+  </section>`;
+}
+
+/* ── 설정 ────────────────────────────────── */
+
+function viewSettings() {
+  const connected = !!state.sheetUrl;
+  const urlVal = state.sheetUrl ? esc(state.sheetUrl) : '';
+  return `
+  <div class="block">
+    <div class="block__head">
+      <div class="block__title">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5h11A2.5 2.5 0 0 1 20 7.5v9a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5v-9Z" stroke="currentColor" stroke-width="1.7"/><path d="M4 9h16M8 13h4M8 16h6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        비공개 시트 연결
+      </div>
+      <span class="state${connected ? ' is-on' : ''}"><i class="state__dot"></i>${connected ? '연결됨' : '연결 안 됨'}</span>
+    </div>
+    <p class="block__desc">내 구글 계정의 비공개 시트와 주고받습니다. 주소를 넣으면 다음부터 자동으로 불러옵니다.</p>
+    <div class="block__body">
+      <label class="field">
+        <span class="field__label">웹 앱 주소 (/exec)</span>
+        <input class="input input--mono" id="sheetUrlInput" type="url" inputmode="url" autocomplete="off"
+          placeholder="https://script.google.com/macros/s/…/exec" value="${urlVal}">
+      </label>
+      <button class="btn btn--primary" type="button" data-action="connect">연결하고 불러오기</button>
+      <div class="btn-row">
+        <button class="btn btn--soft" type="button" data-action="copy-link" ${connected ? '' : 'disabled'}>이 페이지 링크 복사</button>
+        <button class="btn btn--ghost" type="button" data-action="disconnect" ${connected ? '' : 'disabled'}>연결 해제</button>
+      </div>
+      <p class="field__hint">웹 앱 주소는 열쇠와 같습니다. 공개 저장소·SNS·채팅방에 올리지 마세요. 앱 코드에는 주소가 들어 있지 않습니다.</p>
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="block__head">
+      <div class="block__title">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M12 3.8v10.4M8.2 10.6 12 14.4l3.8-3.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M4.6 15.4v2.2c0 1.4 1.1 2.4 2.4 2.4h10c1.3 0 2.4-1 2.4-2.4v-2.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        데이터 백업
+      </div>
+    </div>
+    <p class="block__desc">JSON 한 파일로 내려받고, 다시 가져오면 합쳐집니다. 있는 기록을 지우지 않습니다.</p>
+    <div class="block__body">
+      <div class="btn-row">
+        <button class="btn btn--soft" type="button" data-action="export">내보내기</button>
+        <button class="btn btn--ghost" type="button" data-action="import-file">가져오기</button>
+      </div>
+      <button class="btn btn--ghost btn--sm" type="button" data-action="import-paste" style="width:100%">붙여넣기로 복원</button>
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="block__head">
+      <div class="block__title">
+        <svg viewBox="0 0 24 24" fill="none"><path d="m8.5 8-4 4 4 4M15.5 8l4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        시트 코드 (Apps Script)
+      </div>
+    </div>
+    <p class="block__desc">구글 시트에 붙여 넣을 코드입니다. 설치하면 위 주소로 기록을 주고받을 수 있습니다.</p>
+    <div class="block__body">
+      <ol class="steps">
+        <li>구글 드라이브에서 <b>[비공개] 마음기록</b> 시트를 엽니다.</li>
+        <li>메뉴 <b>확장 프로그램 → Apps Script</b> 를 누릅니다.</li>
+        <li>왼쪽 위 <b>‘제목 없는 프로젝트’</b> 를 눌러 이름을 <b>‘마음기록’</b> 으로 <b>먼저</b> 바꿉니다.</li>
+        <li>아래 코드를 통째로 붙여 넣고 저장합니다.</li>
+        <li>편집기에서 <b>setup</b> 함수를 한 번 실행합니다.</li>
+        <li><b>배포 → 새 배포 → 유형 ‘웹 앱’</b> · 다음 사용자로 실행 <b>나</b> · 액세스 권한 <b>모든 사용자</b></li>
+        <li>나온 <b>…/exec</b> 주소를 위 칸에 붙여 넣고 <b>연결하고 불러오기</b>.</li>
+      </ol>
+      <details class="code">
+        <summary>코드 보기 · 복사
+          <svg viewBox="0 0 24 24" fill="none"><path d="m6 9.5 6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </summary>
+        <pre class="code" id="codeBox">불러오는 중…</pre>
+        <button class="btn btn--soft btn--sm" type="button" data-action="copy-code" style="width:100%;margin-top:8px">코드 전체 복사</button>
+      </details>
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="block__title">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M12 3.6 5 6.4v5.2c0 4 2.9 7.4 7 8.8 4.1-1.4 7-4.8 7-8.8V6.4L12 3.6Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+      개인정보
+    </div>
+    <p class="privacy" style="margin-top:10px">
+      <b>기록은 이 기기 브라우저에만</b> 저장됩니다. 시트를 연결한 경우에만 내 구글 계정의 비공개 시트로 같은 내용이 백업됩니다.<br>
+      이름·연락처·위치 정보는 저장하지 않습니다. 공개된 앱 코드에는 시트 주소도, 상담 내용도 들어 있지 않습니다.
+    </p>
+  </div>`;
+}
+
+/* ── 상세 ────────────────────────────────── */
+
+function openDetail(id) {
+  const r = byId(id);
+  if (!r) return;
+
+  const sec = (label, body, cls) => body
+    ? `<div class="dsec${cls ? ' ' + cls : ''}"><div class="dsec__label"><i></i>${esc(label)}</div><div class="dsec__body">${esc(body)}</div></div>`
+    : '';
+
+  const mood = `
+    <div class="dsec">
+      <div class="dsec__label"><i></i>감정과 강도</div>
+      <div class="dsec__body" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:inherit">
+        <span class="badge m${r.moodScore}"><i class="badge__dot"></i>${esc(r.moodLabel || moodName(r.moodScore))}</span>
+        <span style="font-size:13px;color:#6b7684">${r.moodScore}/5 · ${esc(moodName(r.moodScore))}</span>
+      </div>
+      <div class="moodmeter m${r.moodScore}">${[1, 2, 3, 4, 5].map((s) => `<i class="${s <= r.moodScore ? 'on' : ''}" style="color:${MOOD_COLOR[r.moodScore - 1]}"></i>`).join('')}</div>
+    </div>`;
+
+  const patternSec = (r.patterns && r.patterns.length)
+    ? `<div class="dsec"><div class="dsec__label"><i></i>반복되는 생각 습관</div><div class="dsec__tags">${r.patterns.map((p) => `<span class="tag tag--warn">${esc(p)}</span>`).join('')}</div></div>`
+    : '';
+
+  const ai = r.aiInsight
+    ? `<div class="dsec dsec--ai"><div class="dsec__label"><i></i>AI 분석 · 생각의 허점과 해결책</div><div class="dsec__body">${esc(r.aiInsight)}</div></div>`
+    : `<div class="dsec dsec--muted"><div class="dsec__label"><i></i>AI 분석</div><div class="dsec__body">아직 분석이 없어요. 희희파워에게 이 기록을 이야기하면 생각의 허점과 해결책이 채워집니다.</div></div>`;
+
+  const html = `
+  <div class="overlay">
+    <div class="sheet">
+      <div class="sheet__grip"><i></i></div>
+      <div class="sheet__head">
+        <h2>기록</h2>
+        <button class="close-btn" type="button" data-action="close-sheet" aria-label="닫기"><svg viewBox="0 0 24 24" fill="none"><path d="m7 7 10 10M17 7 7 17" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+      </div>
+      <div class="sheet__body">
+        <div class="detail__meta">
+          <span class="entry__date">${dateLabel(r.date)}</span>
+          <span class="entry__cat">${esc(r.category)}</span>
+          ${whoBadge(r.source)}
+        </div>
+        <h1 class="detail__title">${esc(r.title)}</h1>
+        <div class="detail__sections">
+          ${sec('상황 · 촉발 요인', r.situation)}
+          ${sec('그때 스친 생각', r.autoThought)}
+          ${mood}
+          ${sec('내 대처와 결과', r.coping)}
+          ${patternSec}
+          ${ai}
+          ${sec('그때 한 말 · 메모', r.userWords)}
+          ${(!r.situation && !r.autoThought && !r.coping && !r.userWords) ? sec('한 줄 요약', r.summary) : ''}
+        </div>
+      </div>
+      <div class="sheet__foot">
+        <div class="btn-row">
+          <button class="btn btn--soft" type="button" data-action="edit" data-id="${esc(r.id)}">수정</button>
+          <button class="btn btn--danger" type="button" data-action="delete" data-id="${esc(r.id)}">삭제</button>
+        </div>
+      </div>
+    </div>
+  </div>`;
+  openSheet(html);
+}
+
+/* ── 기록 폼 ─────────────────────────────── */
+
+function openForm(id, opts) {
+  const editing = id ? byId(id) : null;
+  const prefill = (opts && opts.prefill) || null;
+  state.editingId = editing ? editing.id : null;
+  state.formSource = editing ? editing.source : ((prefill && prefill.source) || 'app');
+  const base = {
+    date: store.today(), category: '나·감정', moodScore: 3, moodLabel: '',
+    title: '', situation: '', autoThought: '', coping: '', userWords: '', patterns: [],
+  };
+  const r = editing || Object.assign(base, prefill || {});
+  r.patterns = r.patterns || [];
+  const allPatterns = Array.from(new Set(
+    store.DEFAULT_PATTERNS.concat(...activeRecords().map((x) => x.patterns || []), r.patterns)
+  ));
+  const chosen = new Set(r.patterns || []);
+
+  const html = `
+  <div class="overlay">
+    <div class="sheet">
+      <div class="sheet__grip"><i></i></div>
+      <div class="sheet__head">
+        <h2 style="display:flex;align-items:center;gap:8px">${editing ? '기록 수정' : (prefill ? '제미나이 기록 검토' : '직접 기록')}${whoBadge(r.source)}</h2>
+        <button class="close-btn" type="button" data-action="close-sheet" aria-label="닫기"><svg viewBox="0 0 24 24" fill="none"><path d="m7 7 10 10M17 7 7 17" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+      </div>
+      <div class="sheet__body">
+        ${prefill ? '<div class="notice">제미나이 답에서 자동으로 채웠습니다. 내용을 확인하고 저장하세요.</div>' : ''}
+        <label class="field">
+          <span class="field__label">날짜</span>
+          <input class="input" type="date" id="f-date" value="${esc(r.date)}">
+        </label>
+
+        <div class="field">
+          <span class="field__label">카테고리</span>
+          <div class="form-cat">
+            ${store.CATEGORIES.map((c) => `<button class="chip${c === r.category ? ' is-on' : ''}" type="button" data-action="form-cat" data-cat="${esc(c)}">${esc(c)}</button>`).join('')}
+          </div>
+        </div>
+
+        <div class="field">
+          <span class="field__label">감정 온도</span>
+          <div class="moodpick">
+            ${store.MOODS.map((m) => `<button type="button" data-action="form-mood" data-score="${m.score}" class="${m.score === r.moodScore ? 'is-on' : ''}"><b>${m.score}</b><span>${m.label}</span></button>`).join('')}
+          </div>
+        </div>
+
+        <label class="field">
+          <span class="field__label">감정 키워드</span>
+          <input class="input" id="f-moodlabel" value="${esc(r.moodLabel)}" placeholder="예: 불안, 서운함, 지침" maxlength="24">
+          <div class="patternpick" style="margin-top:8px">
+            ${EMOTION_SUGGEST.map((e) => `<button class="chip" type="button" data-action="form-emotion" data-emotion="${esc(e)}">${esc(e)}</button>`).join('')}
+          </div>
+        </label>
+
+        <label class="field">
+          <span class="field__label">한 줄 제목</span>
+          <input class="input" id="f-title" value="${esc(r.title)}" placeholder="예: 수업 준비를 혼자 떠안은 날" maxlength="80">
+        </label>
+
+        <label class="field">
+          <span class="field__label">상황 · 촉발 요인</span>
+          <textarea class="textarea" id="f-situation" placeholder="무슨 일이 있었나요? 그때의 장면을 사실만 적어 보세요.">${esc(r.situation)}</textarea>
+        </label>
+
+        <label class="field">
+          <span class="field__label">그때 스친 생각 (자동적 사고)</span>
+          <textarea class="textarea" id="f-autothought" placeholder="머릿속에 바로 떠오른 문장 그대로.">${esc(r.autoThought)}</textarea>
+        </label>
+
+        <label class="field">
+          <span class="field__label">내 대처와 결과</span>
+          <textarea class="textarea" id="f-coping" placeholder="어떻게 했고, 실제로 어떻게 됐나요?">${esc(r.coping)}</textarea>
+        </label>
+
+        <div class="field">
+          <span class="field__label">반복되는 생각 습관</span>
+          <div class="patternpick" id="patternPick">
+            ${allPatterns.map((p) => `<button class="chip${chosen.has(p) ? ' is-on' : ''}" type="button" data-action="form-pattern" data-pat="${esc(p)}">${esc(p)}</button>`).join('')}
+          </div>
+          <input class="input" id="f-pattern-custom" placeholder="직접 입력 후 Enter (예: 비교하기)" maxlength="20" style="margin-top:8px">
+        </div>
+
+        <label class="field">
+          <span class="field__label">AI 분석 · 생각의 허점과 해결책</span>
+          <textarea class="textarea" id="f-aiinsight" placeholder="비워 두면 희희파워가 나중에 채웁니다.">${esc(r.aiInsight)}</textarea>
+        </label>
+
+        <label class="field">
+          <span class="field__label">그때 한 말 · 메모</span>
+          <textarea class="textarea" id="f-userwords" placeholder="희희파워에게 했던 이야기나 남기고 싶은 말.">${esc(r.userWords)}</textarea>
+        </label>
+      </div>
+      <div class="sheet__foot">
+        <button class="btn btn--primary" type="button" data-action="save-record">${editing ? '수정 저장' : '기록 저장'}</button>
+      </div>
+    </div>
+  </div>`;
+  openSheet(html);
+  state.formPatterns = Array.from(chosen);
+  setTimeout(() => { const t = $('#f-title'); if (t && !editing) t.focus({ preventScroll: true }); }, 280);
+}
+
+function formPatterns() {
+  return state.formPatterns || [];
+}
+
+/* ── 제미나이 가져오기 ───────────────────── */
+
+function openGemini() {
+  openSheet(`
+  <div class="overlay">
+    <div class="sheet">
+      <div class="sheet__grip"><i></i></div>
+      <div class="sheet__head">
+        <h2>제미나이 상담 가져오기</h2>
+        <button class="close-btn" type="button" data-action="close-sheet" aria-label="닫기"><svg viewBox="0 0 24 24" fill="none"><path d="m7 7 10 10M17 7 7 17" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+      </div>
+      <div class="sheet__body">
+        <div class="notice">① 프롬프트를 복사해 제미나이에게 오늘 나눈 상담 내용과 함께 보내고,<br>② 받은 답을 그대로 붙여넣으면 항목이 자동으로 채워집니다.</div>
+        <button class="btn btn--soft" type="button" data-action="gemini-copy" style="margin-top:10px">프롬프트 복사</button>
+        <details class="code">
+          <summary>프롬프트 보기
+            <svg viewBox="0 0 24 24" fill="none"><path d="m6 9.5 6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </summary>
+          <pre class="code" id="promptBox">${esc(GEMINI_PROMPT)}</pre>
+        </details>
+        <label class="field" style="margin-top:14px">
+          <span class="field__label">제미나이 답 붙여넣기</span>
+          <textarea class="textarea" id="geminiBox" style="min-height:170px" placeholder="제미나이가 정리해 준 답이나 상담 대화 전문을 그대로 붙여넣으세요"></textarea>
+          <span class="field__hint" style="margin-top:8px">제미나이가 답해 준 글이나 대화 전문을 그대로 붙여넣으셔도 되고, 희희파워 채팅에 그대로 넘겨주시면 희희파워가 시트에 정리해 드립니다.</span>
+        </label>
+      </div>
+      <div class="sheet__foot">
+        <button class="btn btn--primary" type="button" data-action="gemini-fill">자동 채우기</button>
+      </div>
+    </div>
+  </div>`);
+}
+
+function fillFromGemini() {
+  const box = $('#geminiBox');
+  const text = box ? box.value.trim() : '';
+  if (!text) { toast('붙여넣은 답이 없어요'); return; }
+  let parsed;
+  try { parsed = parseGemini(text); }
+  catch (e) { toast(e.message || '읽지 못했어요', 3200); return; }
+  openForm(null, { prefill: parsed });
+  toast('항목을 채웠어요 · 확인하고 저장하세요', 2600);
+}
+
+/* ── 시트 ────────────────────────────────── */
+
+async function syncNow(opts) {
+  const silent = opts && opts.silent;
+  if (!state.sheetUrl || state.pulling) return;
+  state.pulling = true;
+  state.sync.loading = true;
+  state.sync.error = '';
+  updateSyncbar();
+  try {
+    const res = await sheet.pullSheet(state.sheetUrl);
+    const merged = store.mergeRecords(state.records, res.records);
+    const sums = store.mergeSummaries(state.summaries, res.summaries);
+
+    const sheetMap = new Map(res.records.map((r) => [r.id, r]));
+    const toPush = merged.filter((r) => {
+      const s = sheetMap.get(r.id);
+      return !s || String(r.updatedAt || '') > String(s.updatedAt || '');
+    });
+
+    state.records = merged;
+    store.saveAll(merged);
+    state.summaries = sums;
+    store.saveSummaries(sums);
+
+    if (toPush.length) {
+      try { await sheet.pushRows(state.sheetUrl, toPush, 'merge'); }
+      catch (e) { /* 올리기는 다음 기회에 */ }
+    }
+
+    sheet.markSynced();
+    state.sync.at = sheet.getLastSync();
+    state.lastPullAt = Date.now();
+    if (!silent) toast('시트에서 ' + res.records.length + '건을 확인했어요');
+    render();
+  } catch (e) {
+    state.sync.error = e.message || '불러오지 못했어요';
+    if (!silent) toast(state.sync.error);
+    updateSyncbar();
+  } finally {
+    state.pulling = false;
+    state.sync.loading = false;
+    updateSyncbar();
+  }
+}
+
+async function connectSheet() {
+  const input = $('#sheetUrlInput');
+  const raw = input ? input.value.trim() : '';
+  const url = sheet.normalizeSheetUrl(raw);
+  if (!url) { toast('https://…/exec 주소를 확인해 주세요'); return; }
+  sheet.setSheetUrl(url);
+  state.sheetUrl = url;
+  state.sync.error = '';
+  state.sync.loading = true;
+  updateSyncbar();
+  await syncNow({ silent: true });
+  if (state.sync.error) toast('저장했지만 불러오지 못했어요 · ' + state.sync.error, 3200);
+  else toast('연결했어요 · 기록을 불러왔습니다');
+  render();
+}
+
+/* ── 오버레이 ─────────────────────────────── */
+
+function openSheet(html) {
+  OVERLAY.innerHTML = html;
+  const ov = OVERLAY.querySelector('.overlay');
+  if (ov) {
+    ov.addEventListener('click', (e) => {
+      if (!e.target.closest('.sheet')) closeSheet();
+    });
+  }
+  document.body.style.overflow = 'hidden';
+}
+
+function closeSheet() {
+  OVERLAY.innerHTML = '';
+  document.body.style.overflow = '';
+  state.editingId = null;
+  state.formPatterns = null;
+}
+
+function confirmDialog(title, text, okLabel, onOk) {
+  const wrap = document.createElement('div');
+  wrap.className = 'overlay';
+  wrap.id = 'confirmOverlay';
+  wrap.style.zIndex = '80';
+  wrap.style.alignItems = 'center';
+  wrap.innerHTML = `
+    <div class="sheet" style="max-width:420px;border-radius:20px;background:#fff">
+      <div style="padding:22px 20px 8px">
+        <h2 style="font-size:17px;font-weight:800">${esc(title)}</h2>
+        <p style="margin-top:8px;font-size:13.5px;color:#6b7684;line-height:1.6">${esc(text)}</p>
+      </div>
+      <div style="padding:12px 20px 20px">
+        <div class="btn-row">
+          <button class="btn btn--ghost" type="button">취소</button>
+          <button class="btn btn--danger" type="button">${esc(okLabel)}</button>
+        </div>
+      </div>
+    </div>`;
+  wrap.addEventListener('click', (e) => { if (e.target === wrap) wrap.remove(); });
+  const [cancelBtn, okBtn] = wrap.querySelectorAll('button');
+  cancelBtn.addEventListener('click', () => wrap.remove());
+  okBtn.addEventListener('click', () => { wrap.remove(); onOk(); });
+  OVERLAY.appendChild(wrap);
+}
+
+/* ── 동작 ────────────────────────────────── */
+
+function saveRecord() {
+  const val = (sel) => { const el = $(sel); return el ? el.value : ''; };
+  const date = val('#f-date') || store.today();
+  const title = val('#f-title').trim();
+  const situation = val('#f-situation').trim();
+  const autoThought = val('#f-autothought').trim();
+  const coping = val('#f-coping').trim();
+  const userWords = val('#f-userwords').trim();
+  const moodLabel = val('#f-moodlabel').trim();
+  const aiText = val('#f-aiinsight').trim();
+  const catEl = $('.form-cat .chip.is-on');
+  const moodEl = $('.moodpick button.is-on');
+
+  if (!title && !situation && !autoThought && !coping && !userWords) {
+    toast('제목이나 상황을 한 줄이라도 적어 주세요');
+    return;
+  }
+
+  const existing = state.editingId ? byId(state.editingId) : null;
+  const rec = {
+    id: existing ? existing.id : store.uid(),
+    createdAt: existing ? existing.createdAt : store.nowIso(),
+    updatedAt: store.nowIso(),
+    date,
+    category: catEl ? catEl.dataset.cat : '기타',
+    moodScore: moodEl ? Number(moodEl.dataset.score) : 3,
+    moodLabel,
+    title: title || (situation ? situation.slice(0, 40) : autoThought.slice(0, 40)),
+    situation, autoThought, coping,
+    summary: autoThought.slice(0, 120) || situation.slice(0, 120) || userWords.slice(0, 120),
+    userWords,
+    aiInsight: aiText || (existing ? existing.aiInsight : ''),
+    patterns: formPatterns(),
+    source: existing ? existing.source : (state.formSource || 'app'),
+    deleted: false,
+  };
+
+  state.records = store.upsert(state.records, rec);
+  const saved = byId(rec.id);
+  closeSheet();
+  toast(existing ? '수정했어요' : '기록했어요');
+  render();
+
+  if (state.sheetUrl && saved) {
+    state.sync.save = 'sending';
+    updateSyncbar();
+    sheet.pushRows(state.sheetUrl, [saved], 'upsert')
+      .then(async () => {
+        const ok = await verifyRowSaved(saved);
+        if (ok) {
+          state.lastUnconfirmed = null;
+          sheet.markSynced();
+          state.sync.at = sheet.getLastSync();
+          state.sync.save = 'confirmed';
+          toast('비공개 시트에 저장을 확인했어요');
+        } else {
+          state.lastUnconfirmed = saved;
+          state.sync.save = 'local';
+          toast('기기에만 저장됐어요 · 시트 저장을 확인하지 못했어요', 3200);
+        }
+        updateSyncbar();
+      })
+      .catch(() => {
+        state.lastUnconfirmed = saved;
+        state.sync.save = 'local';
+        toast('기기에만 저장됐어요 · 시트로 보내지 못했어요', 3200);
+        updateSyncbar();
+      });
+  }
+}
+
+function deleteRecord(id) {
+  state.records = store.softRemove(state.records, id);
+  closeSheet();
+  toast('삭제했어요');
+  render();
+  if (state.sheetUrl) {
+    sheet.pushDelete(state.sheetUrl, id).catch(() => {});
+  }
+}
+
+function exportJson() {
+  const payload = store.exportPayload(state.records, state.summaries);
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const d = new Date();
+  const p = (n) => String(n).padStart(2, '0');
+  const name = `마음기록-백업-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}.json`;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1200);
+  toast('백업 파일을 내려받았어요');
+}
+
+function applyImport(raw) {
+  let parsed;
+  try { parsed = store.parseBackup(raw); }
+  catch (e) { toast(e.message || '가져오지 못했어요'); return false; }
+  state.records = store.mergeRecords(state.records, parsed.records);
+  state.summaries = store.mergeSummaries(state.summaries, parsed.summaries);
+  store.saveAll(state.records);
+  store.saveSummaries(state.summaries);
+  render();
+  toast(parsed.records.length + '건을 합쳤어요');
+  if (state.sheetUrl) {
+    sheet.pushRows(state.sheetUrl, state.records, 'merge')
+      .then(() => { sheet.markSynced(); state.sync.at = sheet.getLastSync(); updateSyncbar(); })
+      .catch(() => {});
+  }
+  return true;
+}
+
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch (e) {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      ta.remove();
+      return ok;
+    } catch (e2) { return false; }
+  }
+}
+
+/* ── 이벤트 ──────────────────────────────── */
+
+document.addEventListener('click', (e) => {
+  const el = e.target.closest('[data-action]');
+  if (!el) return;
+  const action = el.dataset.action;
+
+  if (action === 'tab') {
+    state.tab = el.dataset.tab || 'home';
+    closeSheet();
+    window.scrollTo({ top: 0 });
+    render();
+    return;
+  }
+  if (action === 'add') { openForm(null); return; }
+  if (action === 'open') { openDetail(el.dataset.id); return; }
+  if (action === 'close-sheet') { closeSheet(); return; }
+  if (action === 'edit') { const id = el.dataset.id; closeSheet(); openForm(id); return; }
+
+  if (action === 'delete') {
+    const id = el.dataset.id;
+    confirmDialog('이 기록을 지울까요?', '앱과 시트에서 모두 ‘지움’으로 표시됩니다. 되살릴 수 없습니다.', '지우기', () => deleteRecord(id));
+    return;
+  }
+
+  if (action === 'cat-filter') {
+    state.category = el.dataset.cat;
+    render();
+    return;
+  }
+  if (action === 'who-filter' || action === 'chart-who' || action === 'counselor') {
+    state.counselor = el.dataset.who || '전체';
+    render();
+    return;
+  }
+  if (action === 'gemini-open') { openGemini(); return; }
+  if (action === 'gemini-copy') {
+    copyText(GEMINI_PROMPT).then((ok) => toast(ok ? '프롬프트를 복사했어요' : '복사하지 못했어요'));
+    return;
+  }
+  if (action === 'gemini-fill') { fillFromGemini(); return; }
+  if (action === 'clear-query') {
+    state.query = '';
+    render();
+    const q = $('#qInput');
+    if (q) q.focus();
+    return;
+  }
+
+  if (action === 'form-cat') {
+    $$('.form-cat .chip').forEach((b) => b.classList.toggle('is-on', b === el));
+    return;
+  }
+  if (action === 'form-mood') {
+    $$('.moodpick button').forEach((b) => b.classList.toggle('is-on', b === el));
+    return;
+  }
+  if (action === 'form-emotion') {
+    const input = $('#f-moodlabel');
+    if (input) { input.value = el.dataset.emotion; }
+    return;
+  }
+  if (action === 'form-pattern') {
+    const p = el.dataset.pat;
+    const list = formPatterns().slice();
+    const i = list.indexOf(p);
+    if (i >= 0) list.splice(i, 1); else list.push(p);
+    state.formPatterns = list;
+    el.classList.toggle('is-on', i < 0);
+    return;
+  }
+  if (action === 'save-record') { saveRecord(); return; }
+
+  if (action === 'connect') { connectSheet(); return; }
+  if (action === 'disconnect') {
+    confirmDialog('시트 연결을 해제할까요?', '이 기기에 저장된 기록은 그대로 남습니다. 시트의 기록도 지워지지 않습니다.', '해제', () => {
+      sheet.clearSheetUrl();
+      state.sheetUrl = null;
+      state.sync = { loading: false, error: '', at: '', save: '' };
+      state.lastUnconfirmed = null;
+      render();
+      toast('연결을 해제했어요');
+    });
+    return;
+  }
+  if (action === 'copy-link') {
+    if (!state.sheetUrl) { toast('먼저 시트를 연결해 주세요'); return; }
+    copyText(sheet.buildSheetLink(state.sheetUrl)).then((ok) => {
+      toast(ok ? '링크를 복사했어요 · 다른 기기에서 열면 자동 연결됩니다' : '복사하지 못했어요', 3000);
+    });
+    return;
+  }
+  if (action === 'export') { exportJson(); return; }
+  if (action === 'import-file') { FILE_INPUT.click(); return; }
+  if (action === 'import-paste') {
+    openSheet(`
+      <div class="overlay">
+        <div class="sheet">
+          <div class="sheet__grip"><i></i></div>
+          <div class="sheet__head">
+            <h2>붙여넣기로 복원</h2>
+            <button class="close-btn" type="button" data-action="close-sheet" aria-label="닫기"><svg viewBox="0 0 24 24" fill="none"><path d="m7 7 10 10M17 7 7 17" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+          </div>
+          <div class="sheet__body">
+            <p class="block__desc">백업 JSON 전체를 붙여 넣으세요. 있는 기록에 더해집니다.</p>
+            <textarea class="textarea" id="pasteBox" style="min-height:180px;margin-top:10px" placeholder='{"app":"mind-log","records":[…]}'></textarea>
+          </div>
+          <div class="sheet__foot">
+            <button class="btn btn--primary" type="button" data-action="do-import-paste">복원하기</button>
+          </div>
+        </div>
+      </div>`);
+    return;
+  }
+  if (action === 'do-import-paste') {
+    const box = $('#pasteBox');
+    const text = box ? box.value.trim() : '';
+    if (!text) { toast('붙여 넣은 내용이 없어요'); return; }
+    if (applyImport(text)) closeSheet();
+    return;
+  }
+  if (action === 'copy-code') {
+    const code = $('#codeBox');
+    if (!code || code.dataset.loaded !== '1') { toast('코드를 아직 불러오지 못했어요'); return; }
+    copyText(code.textContent).then((ok) => toast(ok ? '코드를 복사했어요' : '복사하지 못했어요'));
+    return;
+  }
+});
+
+/* 검색 입력 */
+document.addEventListener('input', (e) => {
+  if (e.target && e.target.id === 'qInput') {
+    state.query = e.target.value;
+    const wrap = $('#searchWrap');
+    if (wrap) wrap.classList.toggle('has-value', !!state.query);
+    // 목록만 다시 그린다(입력 포커스 유지)
+    const box = VIEW.querySelector('.timeline') || VIEW.querySelector('.empty');
+    const list = filteredRecords();
+    const html = list.length
+      ? `<div class="timeline">${list.slice(0, 100).map(entryCard).join('')}</div>`
+      : (activeRecords().length
+        ? `<div class="card empty"><h3>찾는 기록이 없어요</h3><p>검색어나 카테고리를 바꿔 보세요.</p></div>`
+        : '');
+    if (box) box.outerHTML = html;
+    else VIEW.insertAdjacentHTML('beforeend', html);
+  }
+});
+
+/* 직접 입력 패턴 추가 (Enter) */
+document.addEventListener('keydown', (e) => {
+  if (e.target && e.target.id === 'f-pattern-custom' && e.key === 'Enter') {
+    e.preventDefault();
+    const v = e.target.value.trim().slice(0, 20);
+    if (!v) return;
+    const list = formPatterns().slice();
+    if (list.indexOf(v) < 0) list.push(v);
+    state.formPatterns = list;
+    const box = $('#patternPick');
+    if (box && !Array.from(box.children).some((b) => b.dataset.pat === v)) {
+      const b = document.createElement('button');
+      b.className = 'chip is-on';
+      b.type = 'button';
+      b.dataset.action = 'form-pattern';
+      b.dataset.pat = v;
+      b.textContent = v;
+      box.appendChild(b);
+    } else if (box) {
+      Array.from(box.children).forEach((b) => { if (b.dataset.pat === v) b.classList.add('is-on'); });
+    }
+    e.target.value = '';
+  }
+});
+
+/* 파일 가져오기 */
+FILE_INPUT.addEventListener('change', () => {
+  const f = FILE_INPUT.files && FILE_INPUT.files[0];
+  if (!f) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try { applyImport(String(reader.result || '')); } catch (e) { toast('파일을 읽지 못했어요'); }
+    FILE_INPUT.value = '';
+  };
+  reader.onerror = () => { toast('파일을 읽지 못했어요'); FILE_INPUT.value = ''; };
+  reader.readAsText(f, 'utf-8');
+});
+
+/* 분석 탭 코드 보기 */
+let codePromise = null;
+function ensureCode() {
+  if (codePromise) return codePromise;
+  codePromise = fetch('./apps-script/Code.gs', { cache: 'no-store' })
+    .then((r) => (r.ok ? r.text() : Promise.reject(new Error('코드를 불러오지 못했어요'))))
+    .then((text) => {
+      const box = $('#codeBox');
+      if (box) { box.textContent = text; box.dataset.loaded = '1'; }
+      return text;
+    })
+    .catch(() => {
+      const box = $('#codeBox');
+      if (box) box.textContent = '코드를 불러오지 못했어요. 저장소의 apps-script/Code.gs 파일을 열어 복사해 주세요.';
+      return '';
+    });
+  return codePromise;
+}
+
+const observer = new MutationObserver(() => {
+  if (state.tab === 'settings' && $('#codeBox') && $('#codeBox').dataset.loaded !== '1') ensureCode();
+});
+observer.observe(VIEW, { childList: true, subtree: true });
+
+/* ── 시작 ────────────────────────────────── */
+
+function init() {
+  state.sheetUrl = sheet.captureFromLocation() || sheet.getSheetUrl();
+  state.sync.at = sheet.getLastSync();
+  state.records = store.load();
+  state.summaries = store.loadSummaries();
+  render();
+  if (state.sheetUrl) syncNow({ silent: true });
+
+  // 자동 불러오기: 화면으로 돌아올 때, 그리고 90초마다
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && state.sheetUrl && Date.now() - state.lastPullAt > 20000) {
+      syncNow({ silent: true });
+    }
+  });
+  setInterval(() => {
+    if (document.visibilityState === 'visible' && state.sheetUrl) syncNow({ silent: true });
+  }, 90000);
+
+  SYNCBAR.addEventListener('click', () => { if (state.sheetUrl) syncNow({ silent: false }); });
+
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    });
+  }
+
+  // 다른 탭에 링크(#s=)를 붙여 넣은 경우에도 바로 연결된다.
+  window.addEventListener('hashchange', () => {
+    const url = sheet.captureFromLocation();
+    if (!url) return;
+    state.sheetUrl = url;
+    state.sync.error = '';
+    syncNow({ silent: true });
+  });
+}
+
+init();
+})();
+</script>
 </body>
 </html>

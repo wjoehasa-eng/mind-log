@@ -123,13 +123,14 @@ situation, autoThought, coping, summary, userWords, aiInsight, patterns, source,
 ## 파일 구조
 
 ```
-index.html            화면
-styles.css            디자인 (토스 스타일)
-js/app.js             화면과 동작
-js/store.js           이 기기 저장·병합·백업
-js/sheet.js           비공개 시트 연결 (#s=)
+index.html            화면 · 디자인 · 동작 전부 (단일 파일)
 apps-script/Code.gs   구글 시트 백엔드 (설치 안내 포함)
 manifest.webmanifest  설치형 앱 설정
 sw.js                 오프라인 앱 껍데기 캐시
 icon-192.png / icon-512.png
 ```
+
+예전에는 `styles.css` + `js/store.js` · `js/sheet.js` · `js/gemini.js` · `js/app.js` 로
+나뉘어 있었고, 지금은 `index.html` 한 파일 안에 그대로 들어 있습니다.
+(각 부분은 원래의 모듈 스코프를 지키도록 IIFE로 감싸 두었고, 모듈 사이 이름은
+맨 위의 구조 분해 한 줄로만 이어집니다.)

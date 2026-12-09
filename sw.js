@@ -1,19 +1,13 @@
 /* 마음기록 — 오프라인에서도 화면이 열리도록 앱 껍데기만 캐시한다.
    상담 기록은 이 기기 브라우저(localStorage)와 비공개 시트에 있고, 여기 담지 않는다. */
 
-const CACHE = 'mind-log-v4';
+const CACHE = 'mind-log-v5';
 const SHELL = [
   './',
   './index.html',
-  './styles.css',
   './manifest.webmanifest',
   './icon-192.png',
   './icon-512.png',
-  './js/app.js',
-  './js/store.js',
-  './js/sheet.js',
-  './js/gemini.js',
-  './apps-script/Code.gs',
 ];
 
 self.addEventListener('install', (e) => {
